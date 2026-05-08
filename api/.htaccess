@@ -1,0 +1,25 @@
+# Allow PHP execution and protect sensitive files
+<Files "*.php">
+    Require all granted
+</Files>
+
+# Block direct access to dotfiles
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Protect uploads directory from PHP execution
+<Directory "uploads">
+    php_flag engine off
+    AddType text/plain .php .phtml .php3 .php4 .php5 .php7 .phar
+</Directory>
+
+# Default index
+DirectoryIndex index.php
+
+# Allow CORS preflight
+<IfModule mod_headers.c>
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With, Accept, Origin, X-Auth-Token"
+</IfModule>

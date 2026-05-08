@@ -1,0 +1,267 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { z } from "zod";
+import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2 } from "lucide-react";
+import { Layout } from "@/components/Layout";
+import { SEO } from "@/components/SEO";
+import { useCart } from "@/contexts/CartContext";
+import { formatTND } from "@/lib/format";
+import { placeOrder } from "@/lib/orders";
+
+const schema = z.object({
+  fullName: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(120),
+  phone: z.string().trim().min(8).max(20),
+  address: z.string().trim().min(5).max(200),
+  city: z.string().trim().min(2).max(60),
+  governorate: z.string().trim().min(2).max(60),
+  postal: z.string().trim().min(4).max(10),
+  notes: z.string().max(500).optional(),
+});
+
+const Checkout = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as "fr" | "ar" | "en";
+  const { detailedItems, subtotal, clear } = useCart();
+  const navigate = useNavigate();
+  const [payment] = useState<"cod">("cod");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const shipping = subtotal >= 200 ? 0 : 7;
+  const total = subtotal + shipping;
+
+  if (detailedItems.length === 0) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-20 text-center">
+          <p className="text-xl font-bold mb-4">{t("cart.empty")}</p>
+          <button onClick={() => navigate("/shop")} className="px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold">
+            {t("cart.continueShopping")}
+          </button>
+        </div>
+      </Layout>
+    );
+  }
+
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const data = Object.fromEntries(fd.entries());
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      Object.entries(parsed.error.flatten().fieldErrors).forEach(([k, v]) => { if (v?.[0]) errs[k] = v[0]; });
+      errs._form = t("checkout.formError");
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const order = await placeOrder({
+        customer: { fullName: parsed.data.fullName, email: parsed.data.email, phone: parsed.data.phone },
+        shipping: { address: parsed.data.address, city: parsed.data.city, governorate: parsed.data.governorate, postal: parsed.data.postal, notes: parsed.data.notes },
+        payment,
+        items: detailedItems.map((it) => ({
+          productId: it.productId,
+          productName: it.product.name.fr,
+          productImage: it.product.image,
+          unitPrice: it.product.price,
+          quantity: it.quantity,
+        })),
+        shippingCost: shipping,
+      });
+
+      // Cash on delivery: order placed, go straight to confirmation.
+      clear();
+      navigate(`/order-confirmation/${order.orderNumber || order.id}`);
+    } catch (err) {
+      setErrors({ _form: (err as Error).message || t("checkout.formError") });
+      setSubmitting(false);
+    }
+  };
+
+  const inputClass = (name: string) =>
+    `w-full h-12 rounded-xl border bg-card px-4 text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 transition-smooth ${
+      errors[name] ? "border-destructive focus:border-destructive" : "border-border focus:border-accent"
+    }`;
+
+  const Field = ({
+    name, label, type = "text", required = true, placeholder, autoComplete, inputMode,
+  }: {
+    name: string; label: string; type?: string; required?: boolean; placeholder?: string;
+    autoComplete?: string; inputMode?: "text" | "email" | "tel" | "numeric";
+  }) => (
+    <label className="block">
+      <span className="block text-sm font-medium mb-1.5 text-foreground/80">
+        {label}{required && <span className="text-destructive ms-0.5">*</span>}
+      </span>
+      <input
+        name={name}
+        type={type}
+        required={required}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        className={inputClass(name)}
+      />
+      {errors[name] && (
+        <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-destructive">
+          <AlertCircle className="h-3 w-3" /> {errors[name]}
+        </span>
+      )}
+    </label>
+  );
+
+  const Section = ({ icon: Icon, title, children }: { icon: typeof User; title: string; children: React.ReactNode }) => (
+    <div className="bg-card border border-border rounded-2xl p-5 md:p-6 shadow-card">
+      <div className="flex items-center gap-3 mb-5">
+        <div className="h-10 w-10 rounded-full bg-accent/10 text-accent flex items-center justify-center">
+          <Icon className="h-5 w-5" />
+        </div>
+        <h2 className="font-bold text-base md:text-lg">{title}</h2>
+      </div>
+      {children}
+    </div>
+  );
+
+  return (
+    <Layout>
+      <SEO title={`${t("checkout.title")} — HamaElectroSat`} description={t("checkout.title")} />
+
+      {/* Hero band */}
+      <div className="bg-primary text-primary-foreground">
+        <div className="container mx-auto px-4 py-8 md:py-10">
+          <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight">{t("checkout.title")}</h1>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs md:text-sm text-primary-foreground/75">
+            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent" /> {t("checkout.step1")}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent" /> {t("checkout.step2")}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent" /> {t("checkout.step3")}</span>
+            <span className="inline-flex items-center gap-1.5 ms-auto"><Truck className="h-4 w-4" /> {t("checkout.estimatedDelivery")}</span>
+          </div>
+        </div>
+      </div>
+
+      <section className="container mx-auto px-4 py-8 md:py-12 pb-32 lg:pb-12">
+        <form onSubmit={onSubmit} className="grid lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="lg:col-span-2 space-y-5">
+            <Section icon={User} title={t("checkout.contact")}>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Field name="fullName" label={t("checkout.fullName")} placeholder={t("checkout.fullNamePh")} autoComplete="name" />
+                <Field name="phone" label={t("checkout.phone")} type="tel" inputMode="tel" placeholder={t("checkout.phonePh")} autoComplete="tel" />
+                <div className="sm:col-span-2">
+                  <Field name="email" label={t("checkout.email")} type="email" inputMode="email" placeholder={t("checkout.emailPh")} autoComplete="email" />
+                </div>
+              </div>
+            </Section>
+
+            <Section icon={MapPin} title={t("checkout.shipping")}>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <Field name="address" label={t("checkout.address")} placeholder={t("checkout.addressPh")} autoComplete="street-address" />
+                </div>
+                <Field name="city" label={t("checkout.city")} placeholder={t("checkout.cityPh")} autoComplete="address-level2" />
+                <Field name="governorate" label={t("checkout.governorate")} placeholder={t("checkout.governoratePh")} autoComplete="address-level1" />
+                <Field name="postal" label={t("checkout.postal")} inputMode="numeric" placeholder={t("checkout.postalPh")} autoComplete="postal-code" />
+                <label className="block sm:col-span-2">
+                  <span className="block text-sm font-medium mb-1.5 text-foreground/80">{t("checkout.notes")}</span>
+                  <textarea
+                    name="notes"
+                    rows={3}
+                    placeholder={t("checkout.notesPh")}
+                    className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent resize-none"
+                  />
+                </label>
+              </div>
+            </Section>
+
+            <Section icon={CreditCard} title={t("checkout.payment")}>
+              <div className="p-4 rounded-xl border-2 border-accent bg-accent/5 shadow-glow">
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-accent text-accent-foreground flex items-center justify-center shrink-0">
+                    <Wallet className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-bold text-sm">{t("checkout.cod")}</div>
+                    <div className="text-xs text-muted-foreground mt-1 leading-relaxed">{t("checkout.codDesc")}</div>
+                  </div>
+                  <span className="h-5 w-5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
+                </div>
+                <div className="mt-3 pt-3 border-t border-accent/20 flex items-center gap-2 text-xs text-muted-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5 text-success" />
+                  {t("checkout.securePayment")}
+                </div>
+              </div>
+            </Section>
+
+            {errors._form && (
+              <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm inline-flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" /> {errors._form}
+              </div>
+            )}
+          </div>
+
+          <aside className="bg-card border border-border rounded-2xl p-5 md:p-6 h-fit lg:sticky lg:top-24 shadow-card">
+            <h2 className="font-bold text-lg mb-4">{t("checkout.review")}</h2>
+            <ul className="space-y-3 mb-4 max-h-72 overflow-y-auto pr-1">
+              {detailedItems.map((it) => (
+                <li key={it.productId} className="flex gap-3 text-sm">
+                  <div className="relative shrink-0">
+                    <img src={it.product.image} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 rounded-lg object-cover bg-[hsl(220_25%_97%)]" />
+                    <span className="absolute -top-1.5 -end-1.5 h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                      {it.quantity}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium line-clamp-2 text-xs leading-snug">{it.product.name[lang]}</div>
+                  </div>
+                  <div className="font-semibold whitespace-nowrap text-xs self-start">{formatTND(it.product.price * it.quantity, lang)}</div>
+                </li>
+              ))}
+            </ul>
+            <div className="border-t border-border pt-4 space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("cart.subtotal")}</span><span className="font-semibold">{formatTND(subtotal, lang)}</span></div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t("cart.shipping")}</span>
+                <span className="font-semibold">{shipping === 0 ? <span className="text-success">{t("cart.free")}</span> : formatTND(shipping, lang)}</span>
+              </div>
+              <div className="flex justify-between text-base font-bold border-t border-border pt-3 mt-3">
+                <span>{t("cart.total")}</span>
+                <span className="text-primary text-xl">{formatTND(total, lang)}</span>
+              </div>
+            </div>
+            <button
+              disabled={submitting}
+              className="hidden lg:flex mt-5 w-full py-3.5 rounded-full bg-primary text-primary-foreground font-bold items-center justify-center gap-2 hover:bg-accent transition-smooth disabled:opacity-60"
+            >
+              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("checkout.submitting")}</> : <>{t("checkout.placeOrder")} →</>}
+            </button>
+            <div className="mt-4 pt-4 border-t border-border space-y-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-success" /> {t("cart.secureCheckout")}</div>
+              <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-accent" /> {t("checkout.estimatedDelivery")}</div>
+            </div>
+          </aside>
+
+          {/* Mobile sticky submit */}
+          <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-md">
+            <div className="container mx-auto px-4 py-3 flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wide">{t("cart.total")}</div>
+                <div className="text-lg font-extrabold text-primary leading-none">{formatTND(total, lang)}</div>
+              </div>
+              <button
+                disabled={submitting}
+                className="h-12 px-5 rounded-full bg-primary text-primary-foreground font-bold inline-flex items-center justify-center gap-2 hover:bg-accent transition-smooth disabled:opacity-60"
+              >
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{t("checkout.placeOrder")} →</>}
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </Layout>
+  );
+};
+
+export default Checkout;

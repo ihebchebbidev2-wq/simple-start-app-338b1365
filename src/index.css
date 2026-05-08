@@ -1,0 +1,202 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=Cairo:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* HamaElectroSat — CEWOLT-inspired loud e-commerce theme */
+@layer base {
+  :root {
+    /* Royal blue full-bleed background, white cards, red CTAs */
+    --background: 217 90% 54%;            /* royal blue #1E66E0 */
+    --foreground: 0 0% 100%;              /* white text on blue */
+
+    --card: 0 0% 100%;                    /* white card surfaces */
+    --card-foreground: 222 70% 12%;       /* navy text on white */
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 70% 12%;
+
+    /* Primary CTA = red */
+    --primary: 0 78% 52%;                 /* CEWOLT red #E53935 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 100%;
+    --secondary-foreground: 222 70% 12%;
+
+    --muted: 217 90% 54%;
+    --muted-foreground: 0 0% 100% / 0.85;
+
+    --accent: 22 95% 55%;                 /* warm orange accent */
+    --accent-foreground: 0 0% 100%;
+
+    --pedestal: 0 0% 100%;
+    --pedestal-hover: 220 30% 96%;
+
+    --brand-navy: 222 80% 10%;
+    --brand-blue: 217 90% 54%;
+    --brand-blue-deep: 220 92% 38%;
+    --brand-cyan: 195 90% 55%;
+    --brand-deep: 222 90% 8%;
+    --brand-red: 0 78% 52%;
+    --brand-magenta: 320 70% 48%;
+    --brand-orange: 22 95% 55%;
+    --brand-yellow: 45 100% 55%;
+
+    --destructive: 0 78% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 65% 42%;
+    --success-foreground: 0 0% 100%;
+
+    --border: 217 50% 75%;
+    --input: 220 20% 92%;
+    --ring: 0 78% 52%;
+
+    --radius: 0.5rem;
+
+    --gradient-brand: linear-gradient(135deg, hsl(220 92% 38%), hsl(217 90% 54%));
+    --gradient-hero: linear-gradient(180deg, hsl(217 90% 54%) 0%, hsl(220 92% 45%) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsl(217 90% 54%), hsl(220 92% 45%));
+    --gradient-cta: linear-gradient(135deg, hsl(0 78% 52%), hsl(14 90% 55%));
+    --gradient-warm: linear-gradient(135deg, hsl(22 95% 55%), hsl(0 78% 52%));
+
+    --shadow-elegant: 0 30px 60px -20px hsl(222 90% 8% / 0.35);
+    --shadow-glow: 0 12px 30px -8px hsl(0 78% 52% / 0.45);
+    --shadow-card: 0 1px 3px hsl(222 90% 8% / 0.08), 0 8px 24px -8px hsl(222 90% 8% / 0.12);
+
+    --transition-smooth: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 224 60% 5%;
+  }
+
+  .dark {
+    --background: 222 60% 6%;
+    --foreground: 210 40% 98%;
+    --card: 222 50% 9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 50% 9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 195 95% 50%;
+    --primary-foreground: 222 60% 8%;
+    --secondary: 222 40% 14%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 222 40% 14%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 195 95% 50%;
+    --accent-foreground: 222 60% 8%;
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 222 40% 18%;
+    --input: 222 40% 18%;
+    --ring: 195 95% 50%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Ensure white/card surfaces always use dark text (global foreground is white for the blue bg) */
+  .bg-card,
+  .bg-white,
+  .bg-popover,
+  .bg-secondary,
+  .bg-muted {
+    color: hsl(var(--card-foreground));
+  }
+  html[dir="rtl"] body { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    @apply font-medium tracking-tight;
+    letter-spacing: -0.02em;
+  }
+  html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] h4, html[dir="rtl"] h5, html[dir="rtl"] h6 {
+    font-family: 'Cairo', sans-serif;
+  }
+  
+  /* Improved touch targets for mobile */
+  button, a {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent;
+  }
+  
+  /* Smooth transitions */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}
+
+@layer utilities {
+  .text-gradient-brand {
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-gradient-brand { background: var(--gradient-brand); }
+  .bg-gradient-hero { background: var(--gradient-hero); }
+  .bg-gradient-cta { background: var(--gradient-cta); }
+  .bg-gradient-warm { background: var(--gradient-warm); }
+  .bg-gradient-subtle { background: var(--gradient-subtle); }
+  .shadow-elegant { box-shadow: var(--shadow-elegant); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+  .shadow-card { box-shadow: var(--shadow-card); }
+  .transition-smooth { transition: var(--transition-smooth); }
+
+  .glass {
+    background: hsl(0 0% 100% / 0.7);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .hover-lift { transition: var(--transition-smooth); }
+  .hover-lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-elegant); }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -1000px 0; }
+    100% { background-position: 1000px 0; }
+  }
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cart-bump {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.35) rotate(-6deg); }
+    70% { transform: scale(0.92) rotate(3deg); }
+    100% { transform: scale(1); }
+  }
+  @keyframes ping-soft {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+  @keyframes btn-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.94); }
+    100% { transform: scale(1); }
+  }
+  .animate-float { animation: float 4s ease-in-out infinite; }
+  .animate-fade-in-up { animation: fade-in-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .animate-cart-bump { animation: cart-bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .animate-ping-soft { animation: ping-soft 0.7s ease-out; }
+  .animate-btn-pop { animation: btn-pop 0.35s ease-out; }
+}
