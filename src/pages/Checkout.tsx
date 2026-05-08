@@ -53,25 +53,6 @@ const Checkout = () => {
     );
   }
 
-  if (mixed) {
-    return (
-      <Layout>
-        <div className="container mx-auto px-4 py-16 max-w-xl text-center">
-          <div className="mx-auto h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-5">
-            <AlertTriangle className="h-8 w-8" />
-          </div>
-          <h1 className="text-2xl font-extrabold mb-3">Commande mixte impossible</h1>
-          <p className="text-muted-foreground mb-6">
-            Votre panier mélange des produits numériques (livrés par email) et des produits physiques (livrés à domicile). Veuillez les commander séparément.
-          </p>
-          <button onClick={() => navigate("/cart")} className="px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold">
-            Retour au panier
-          </button>
-        </div>
-      </Layout>
-    );
-  }
-
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -177,6 +158,17 @@ const Checkout = () => {
       <section className="container mx-auto px-4 py-8 md:py-12 pb-32 lg:pb-12">
         <form onSubmit={onSubmit} className="grid lg:grid-cols-3 gap-6 lg:gap-8">
           <div className="lg:col-span-2 space-y-5">
+            {mixed && (
+              <div className="bg-accent/10 border border-accent/30 rounded-2xl p-4 flex items-start gap-3">
+                <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-accent" />
+                <div className="text-sm">
+                  <p className="font-bold mb-0.5">Commande mixte</p>
+                  <p className="text-muted-foreground">
+                    Votre panier contient des produits physiques et numériques. Nous avons besoin de votre <b>adresse</b> (pour les produits physiques) et de votre <b>email</b> (pour les clés / abonnements numériques).
+                  </p>
+                </div>
+              </div>
+            )}
             <Section icon={User} title={t("checkout.contact")}>
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field name="fullName" label={t("checkout.fullName")} placeholder={t("checkout.fullNamePh")} autoComplete="name" />
