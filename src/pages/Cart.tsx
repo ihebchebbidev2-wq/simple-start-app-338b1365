@@ -1,17 +1,24 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Minus, Plus, Trash2, ShoppingBag, ShieldCheck, Truck } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, ShieldCheck, Truck, AlertTriangle, Mail } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { useCart } from "@/contexts/CartContext";
 import { formatTND } from "@/lib/format";
+import { useCategories } from "@/hooks/use-categories";
 
 const Cart = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as "fr" | "ar" | "en";
   const { detailedItems, setQuantity, remove, subtotal, count } = useCart();
+  const categories = useCategories();
+  const digitalIds = new Set(categories.filter((c) => c.isDigital).map((c) => c.id));
+  const hasDigital = detailedItems.some((it) => digitalIds.has(it.product.category));
+  const hasPhysical = detailedItems.some((it) => !digitalIds.has(it.product.category));
+  const mixed = hasDigital && hasPhysical;
+  const allDigital = hasDigital && !hasPhysical;
   const FREE_THRESHOLD = 200;
-  const shipping = subtotal >= FREE_THRESHOLD || subtotal === 0 ? 0 : 7;
+  const shipping = allDigital || subtotal >= FREE_THRESHOLD || subtotal === 0 ? 0 : 7;
   const remaining = Math.max(0, FREE_THRESHOLD - subtotal);
   const progress = Math.min(100, (subtotal / FREE_THRESHOLD) * 100);
 
@@ -42,8 +49,28 @@ const Cart = () => {
         ) : (
           <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
             <div className="lg:col-span-2 space-y-3">
+              {mixed && (
+                <div className="bg-destructive/10 border border-destructive/30 text-destructive rounded-2xl p-4 flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+                  <div className="text-sm">
+                    <p className="font-bold mb-1">Commande mixte impossible</p>
+                    <p className="text-destructive/90">
+                      Votre panier contient des produits numériques (livrés par email) et des produits physiques (livrés à domicile). Veuillez passer deux commandes séparées.
+                    </p>
+                  </div>
+                </div>
+              )}
+              {allDigital && !mixed && (
+                <div className="bg-accent/10 border border-accent/30 rounded-2xl p-4 flex items-start gap-3">
+                  <Mail className="h-5 w-5 shrink-0 mt-0.5 text-accent" />
+                  <div className="text-sm">
+                    <p className="font-bold mb-0.5">Livraison numérique</p>
+                    <p className="text-muted-foreground">Vos produits seront envoyés directement par email. Aucune adresse de livraison nécessaire.</p>
+                  </div>
+                </div>
+              )}
               {/* Free shipping progress */}
-              {shipping > 0 && (
+              {!allDigital && shipping > 0 && (
                 <div className="bg-card border border-border rounded-2xl p-4">
                   <p className="text-sm mb-2">
                     {remaining > 0 ? (
@@ -124,15 +151,21 @@ const Cart = () => {
               <h2 className="font-bold text-lg mb-4">{t("checkout.review")}</h2>
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between"><span className="text-muted-foreground">{t("cart.subtotal")}</span><span className="font-semibold">{formatTND(subtotal, lang)}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">{t("cart.shipping")}</span><span className="font-semibold">{shipping === 0 ? <span className="text-success">{t("cart.free")}</span> : formatTND(shipping, lang)}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">{t("cart.shipping")}</span><span className="font-semibold">{allDigital ? <span className="text-accent">—</span> : shipping === 0 ? <span className="text-success">{t("cart.free")}</span> : formatTND(shipping, lang)}</span></div>
                 <div className="border-t border-border pt-3 mt-3 flex justify-between text-base">
                   <span className="font-bold">{t("cart.total")}</span>
                   <span className="font-extrabold text-primary text-xl">{formatTND(subtotal + shipping, lang)}</span>
                 </div>
               </div>
-              <Link to="/checkout" className="mt-5 flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-accent transition-smooth">
-                {t("cart.checkout")} →
-              </Link>
+              {mixed ? (
+                <button disabled className="mt-5 flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+                  Commande mixte bloquée
+                </button>
+              ) : (
+                <Link to="/checkout" className="mt-5 flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-accent transition-smooth">
+                  {t("cart.checkout")} →
+                </Link>
+              )}
               <Link to="/shop" className="mt-3 block text-center text-sm text-muted-foreground hover:text-accent">
                 {t("cart.continueShopping")}
               </Link>
@@ -155,12 +188,18 @@ const Cart = () => {
                 {formatTND(subtotal + shipping, lang)}
               </div>
             </div>
-            <Link
-              to="/checkout"
-              className="h-12 px-6 rounded-full bg-primary text-primary-foreground font-bold inline-flex items-center justify-center gap-2 hover:bg-accent transition-smooth"
-            >
-              {t("cart.checkout")} →
-            </Link>
+            {mixed ? (
+              <button disabled className="h-12 px-5 rounded-full bg-muted text-muted-foreground font-bold inline-flex items-center justify-center gap-2 cursor-not-allowed text-xs">
+                Panier mixte
+              </button>
+            ) : (
+              <Link
+                to="/checkout"
+                className="h-12 px-6 rounded-full bg-primary text-primary-foreground font-bold inline-flex items-center justify-center gap-2 hover:bg-accent transition-smooth"
+              >
+                {t("cart.checkout")} →
+              </Link>
+            )}
           </div>
         </div>
       )}

@@ -2,17 +2,20 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2 } from "lucide-react";
+import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2, Mail, AlertTriangle } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { useCart } from "@/contexts/CartContext";
 import { formatTND } from "@/lib/format";
 import { placeOrder } from "@/lib/orders";
+import { useCategories } from "@/hooks/use-categories";
 
-const schema = z.object({
+const baseSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120),
   phone: z.string().trim().min(8).max(20),
+});
+const physicalSchema = baseSchema.extend({
   address: z.string().trim().min(5).max(200),
   city: z.string().trim().min(2).max(60),
   governorate: z.string().trim().min(2).max(60),
@@ -24,11 +27,17 @@ const Checkout = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as "fr" | "ar" | "en";
   const { detailedItems, subtotal, clear } = useCart();
+  const categories = useCategories();
+  const digitalIds = new Set(categories.filter((c) => c.isDigital).map((c) => c.id));
+  const hasDigital = detailedItems.some((it) => digitalIds.has(it.product.category));
+  const hasPhysical = detailedItems.some((it) => !digitalIds.has(it.product.category));
+  const mixed = hasDigital && hasPhysical;
+  const allDigital = hasDigital && !hasPhysical;
   const navigate = useNavigate();
   const [payment] = useState<"cod">("cod");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const shipping = subtotal >= 200 ? 0 : 7;
+  const shipping = allDigital || subtotal >= 200 ? 0 : 7;
   const total = subtotal + shipping;
 
   if (detailedItems.length === 0) {
@@ -44,11 +53,30 @@ const Checkout = () => {
     );
   }
 
+  if (mixed) {
+    return (
+      <Layout>
+        <div className="container mx-auto px-4 py-16 max-w-xl text-center">
+          <div className="mx-auto h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-5">
+            <AlertTriangle className="h-8 w-8" />
+          </div>
+          <h1 className="text-2xl font-extrabold mb-3">Commande mixte impossible</h1>
+          <p className="text-muted-foreground mb-6">
+            Votre panier mélange des produits numériques (livrés par email) et des produits physiques (livrés à domicile). Veuillez les commander séparément.
+          </p>
+          <button onClick={() => navigate("/cart")} className="px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold">
+            Retour au panier
+          </button>
+        </div>
+      </Layout>
+    );
+  }
+
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const data = Object.fromEntries(fd.entries());
-    const parsed = schema.safeParse(data);
+    const parsed = (allDigital ? baseSchema : physicalSchema).safeParse(data);
     if (!parsed.success) {
       const errs: Record<string, string> = {};
       Object.entries(parsed.error.flatten().fieldErrors).forEach(([k, v]) => { if (v?.[0]) errs[k] = v[0]; });
@@ -59,9 +87,12 @@ const Checkout = () => {
     setErrors({});
     setSubmitting(true);
     try {
+      const d = parsed.data as z.infer<typeof physicalSchema>;
       const order = await placeOrder({
         customer: { fullName: parsed.data.fullName, email: parsed.data.email, phone: parsed.data.phone },
-        shipping: { address: parsed.data.address, city: parsed.data.city, governorate: parsed.data.governorate, postal: parsed.data.postal, notes: parsed.data.notes },
+        shipping: allDigital
+          ? { address: "—", city: "—", governorate: "—", postal: "—", notes: "Livraison numérique (email)" }
+          : { address: d.address, city: d.city, governorate: d.governorate, postal: d.postal, notes: d.notes },
         payment,
         items: detailedItems.map((it) => ({
           productId: it.productId,
@@ -154,8 +185,27 @@ const Checkout = () => {
                   <Field name="email" label={t("checkout.email")} type="email" inputMode="email" placeholder={t("checkout.emailPh")} autoComplete="email" />
                 </div>
               </div>
+              {allDigital && (
+                <p className="mt-3 text-xs text-muted-foreground inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-accent" />
+                  Vos produits seront envoyés à cet email après confirmation.
+                </p>
+              )}
             </Section>
 
+            {allDigital ? (
+              <div className="bg-accent/5 border border-accent/30 rounded-2xl p-5 md:p-6 flex items-start gap-3">
+                <div className="h-10 w-10 rounded-full bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-base md:text-lg mb-1">Livraison numérique</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Pas d'adresse requise — vos clés / abonnements seront envoyés directement à votre email sous 24h.
+                  </p>
+                </div>
+              </div>
+            ) : (
             <Section icon={MapPin} title={t("checkout.shipping")}>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
@@ -175,6 +225,7 @@ const Checkout = () => {
                 </label>
               </div>
             </Section>
+            )}
 
             <Section icon={CreditCard} title={t("checkout.payment")}>
               <div className="p-4 rounded-xl border-2 border-accent bg-accent/5 shadow-glow">
@@ -224,7 +275,7 @@ const Checkout = () => {
               <div className="flex justify-between"><span className="text-muted-foreground">{t("cart.subtotal")}</span><span className="font-semibold">{formatTND(subtotal, lang)}</span></div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("cart.shipping")}</span>
-                <span className="font-semibold">{shipping === 0 ? <span className="text-success">{t("cart.free")}</span> : formatTND(shipping, lang)}</span>
+                <span className="font-semibold">{allDigital ? <span className="text-accent">—</span> : shipping === 0 ? <span className="text-success">{t("cart.free")}</span> : formatTND(shipping, lang)}</span>
               </div>
               <div className="flex justify-between text-base font-bold border-t border-border pt-3 mt-3">
                 <span>{t("cart.total")}</span>

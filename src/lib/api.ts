@@ -94,6 +94,7 @@ export interface ApiCategory {
   image: string;
   imagePath?: string | null;
   sortOrder: number;
+  isDigital?: boolean;
   createdAt?: string | null;
 }
 

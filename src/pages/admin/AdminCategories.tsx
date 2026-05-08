@@ -87,6 +87,7 @@ const CategoryCard = ({
   const [description, setDescription] = useState<Lang>(ensureLang(cat.description));
   const [image, setImage] = useState<string>(cat.image || def?.image || "");
   const [sortOrder, setSortOrder] = useState<number>(cat.sortOrder ?? 0);
+  const [isDigital, setIsDigital] = useState<boolean>(!!cat.isDigital);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -144,7 +145,7 @@ const CategoryCard = ({
     setSaving(true);
     try {
       const r = await api.updateCategory(cat.id, {
-        name, tagline, description, image, sortOrder,
+        name, tagline, description, image, sortOrder, isDigital,
       });
       toast.success(`Catégorie "${name.fr || cat.id}" enregistrée`);
       onSaved(r.category);
@@ -226,6 +227,21 @@ const CategoryCard = ({
               <label className="text-sm font-medium mb-1.5 block">Ordre</label>
               <input type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm tabular-nums" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Type de produit</label>
+              <label className="flex items-center gap-2 h-10 px-3 rounded-lg border border-border bg-background text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isDigital}
+                  onChange={(e) => setIsDigital(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span className="font-medium">Digital (email seulement)</span>
+              </label>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Coché = livraison numérique, pas d'adresse demandée. Décoché = livraison physique.
+              </p>
             </div>
           </div>
 
