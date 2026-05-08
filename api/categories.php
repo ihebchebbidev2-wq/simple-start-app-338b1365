@@ -14,6 +14,7 @@ function categoryToApi(array $r): array {
         'image'      => $r['image_url'] ?? '',
         'imagePath'  => $r['image_path'] ?? null,
         'sortOrder'  => (int)($r['sort_order'] ?? 0),
+        'isDigital'  => !empty($r['is_digital']),
         'createdAt'  => $r['created_at'] ?? null,
     ];
 }
@@ -64,11 +65,12 @@ if ($method === 'POST') {
     [$df,$da,$de] = $pickLang('description');
     $st = $db->prepare("INSERT INTO hamasat_categories
         (id, name_fr, name_ar, name_en, tagline_fr, tagline_ar, tagline_en,
-         description_fr, description_ar, description_en, image_url, image_path, sort_order, created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, NOW())");
+         description_fr, description_ar, description_en, image_url, image_path, sort_order, is_digital, created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, NOW())");
     $st->execute([
         $body['id'], $nf, $na, $ne, $tf, $ta, $te,
         $df, $da, $de, $image, $imagePath, (int)($body['sortOrder'] ?? $body['sort_order'] ?? 0),
+        !empty($body['isDigital']) ? 1 : 0,
     ]);
     $row = $db->prepare("SELECT * FROM hamasat_categories WHERE id=?");
     $row->execute([$body['id']]);
@@ -94,6 +96,10 @@ if ($method === 'PUT' || $method === 'PATCH') {
     ];
     if ($imageProvided)     { $sets[] = 'image_url=?';  $params[] = $image; }
     if ($imagePathProvided) { $sets[] = 'image_path=?'; $params[] = $imagePath; }
+    if (array_key_exists('isDigital', $body)) {
+        $sets[] = 'is_digital=?';
+        $params[] = !empty($body['isDigital']) ? 1 : 0;
+    }
     $params[] = $id;
     $st = $db->prepare("UPDATE hamasat_categories SET " . implode(', ', $sets) . " WHERE id=?");
     $st->execute($params);
