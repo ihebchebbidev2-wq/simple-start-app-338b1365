@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2, Mail, AlertTriangle } from "lucide-react";
+import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2, Mail, AlertTriangle, Landmark, Copy } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { useCart } from "@/contexts/CartContext";
@@ -34,7 +34,10 @@ const Checkout = () => {
   const mixed = hasDigital && hasPhysical;
   const allDigital = hasDigital && !hasPhysical;
   const navigate = useNavigate();
-  const [payment] = useState<"cod">("cod");
+  const [payment, setPayment] = useState<"cod" | "online">("cod");
+  const RIB = "24 031 228 1012 511101 73";
+  const RIB_HOLDER = "HamaElectroSat";
+  const RIB_BANK = "Flouci — Banque Virtuelle";
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const shipping = allDigital || subtotal >= 200 ? 0 : 7;
@@ -87,7 +90,9 @@ const Checkout = () => {
 
       // Cash on delivery: order placed, go straight to confirmation.
       clear();
-      navigate(`/order-confirmation/${order.orderNumber || order.id}`);
+      navigate(`/order-confirmation/${order.orderNumber || order.id}`, {
+        state: { payment, total: order.total, rib: RIB, ribHolder: RIB_HOLDER, ribBank: RIB_BANK },
+      });
     } catch (err) {
       setErrors({ _form: (err as Error).message || t("checkout.formError") });
       setSubmitting(false);
@@ -220,18 +225,86 @@ const Checkout = () => {
             )}
 
             <Section icon={CreditCard} title={t("checkout.payment")}>
-              <div className="p-4 rounded-xl border-2 border-accent bg-accent/5 shadow-glow">
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-accent text-accent-foreground flex items-center justify-center shrink-0">
-                    <Wallet className="h-5 w-5" />
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setPayment("cod")}
+                  className={`w-full text-start p-4 rounded-xl border-2 transition-smooth ${
+                    payment === "cod" ? "border-accent bg-accent/5 shadow-glow" : "border-border bg-card hover:border-accent/40"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${payment === "cod" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}>
+                      <Wallet className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-bold text-sm">{t("checkout.cod")}</div>
+                      <div className="text-xs text-muted-foreground mt-1 leading-relaxed">{t("checkout.codDesc")}</div>
+                    </div>
+                    {payment === "cod" && (
+                      <span className="h-5 w-5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
+                    )}
                   </div>
-                  <div className="flex-1">
-                    <div className="font-bold text-sm">{t("checkout.cod")}</div>
-                    <div className="text-xs text-muted-foreground mt-1 leading-relaxed">{t("checkout.codDesc")}</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPayment("online")}
+                  className={`w-full text-start p-4 rounded-xl border-2 transition-smooth ${
+                    payment === "online" ? "border-accent bg-accent/5 shadow-glow" : "border-border bg-card hover:border-accent/40"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${payment === "online" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}>
+                      <Landmark className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-bold text-sm">Virement bancaire (Flouci)</div>
+                      <div className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                        Effectuez un virement vers notre RIB Flouci. Votre commande sera expédiée dès réception du paiement.
+                      </div>
+                    </div>
+                    {payment === "online" && (
+                      <span className="h-5 w-5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
+                    )}
                   </div>
-                  <span className="h-5 w-5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>
-                </div>
-                <div className="mt-3 pt-3 border-t border-accent/20 flex items-center gap-2 text-xs text-muted-foreground">
+                </button>
+
+                {payment === "online" && (
+                  <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
+                      <Landmark className="h-4 w-4" /> Coordonnées bancaires
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <div className="text-[11px] uppercase text-muted-foreground tracking-wide">Banque</div>
+                        <div className="font-semibold">{RIB_BANK}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] uppercase text-muted-foreground tracking-wide">Bénéficiaire</div>
+                        <div className="font-semibold">{RIB_HOLDER}</div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] uppercase text-muted-foreground tracking-wide mb-1">RIB</div>
+                      <div className="flex items-center gap-2 bg-card border border-border rounded-lg px-3 py-2.5">
+                        <code className="flex-1 font-mono font-bold tracking-wider text-sm" dir="ltr">{RIB}</code>
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard?.writeText(RIB.replace(/\s/g, ""))}
+                          className="h-8 px-2.5 rounded-md bg-accent text-accent-foreground text-xs font-semibold inline-flex items-center gap-1 hover:opacity-90"
+                        >
+                          <Copy className="h-3.5 w-3.5" /> Copier
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Indiquez votre <b>nom</b> et votre <b>numéro de commande</b> en référence du virement. Vous recevrez le RIB également sur la page de confirmation.
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-success" />
                   {t("checkout.securePayment")}
                 </div>
