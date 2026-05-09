@@ -1,7 +1,13 @@
 <?php
 require_once 'config.php';
 
-requireAdmin();
+// Public upload is allowed ONLY for payment proof screenshots
+// (customers placing an order are not authenticated). All other contexts
+// remain admin-only. Validation (mime sniff + 5 MB cap) still applies below.
+$publicContext = ($_GET['context'] ?? '') === 'payment_proof';
+if (!$publicContext) {
+    requireAdmin();
+}
 
 $method = $_SERVER['REQUEST_METHOD'];
 

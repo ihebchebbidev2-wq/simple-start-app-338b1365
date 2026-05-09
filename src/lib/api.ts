@@ -156,6 +156,7 @@ export interface ApiOrder {
   subtotal: number; shippingCost: number; total: number;
   items: ApiOrderItem[];
   flouci?: null;
+  paymentProof?: string | null;
   createdAt: string; updatedAt: string;
 }
 
@@ -214,6 +215,11 @@ export const api = {
   uploadImage: (dataUrl: string) =>
     apiCall<{ success: boolean; files: Array<{ url: string; storage_path: string; filename: string }> }>(
       "upload.php", { method: "POST", body: { data: dataUrl }, auth: true }),
+
+  // Public upload for payment-proof screenshots (no admin auth required).
+  uploadPaymentProof: (dataUrl: string) =>
+    apiCall<{ success: boolean; files: Array<{ url: string; storage_path: string; filename: string }>; url?: string }>(
+      "upload.php?context=payment_proof", { method: "POST", body: { data: dataUrl } }),
 
   // Dashboard
   dashboard: () =>
