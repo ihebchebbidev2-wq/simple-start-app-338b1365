@@ -7,6 +7,7 @@ import { SEO } from "@/components/SEO";
 import { formatTND } from "@/lib/format";
 import { api } from "@/lib/api";
 import { updateMyOrderProof } from "@/lib/my-orders";
+import { toast } from "sonner";
 import iconCheck from "@/assets/icon-check.png";
 
 const OrderConfirmation = () => {
@@ -29,7 +30,12 @@ const OrderConfirmation = () => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !id) return;
-    if (file.size > 5 * 1024 * 1024) { setUploadError("Fichier trop volumineux (max 5 Mo)."); return; }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = "Fichier trop volumineux (max 5 Mo).";
+      setUploadError(msg);
+      toast.error(msg);
+      return;
+    }
     setUploading(true);
     setUploadError(null);
     try {
@@ -45,8 +51,11 @@ const OrderConfirmation = () => {
       await api.updateOrder(id, { paymentProof: url }).catch(() => undefined);
       updateMyOrderProof(id, url);
       setProof(url);
+      toast.success("Preuve de virement envoyée avec succès");
     } catch (err) {
-      setUploadError((err as Error).message || "Erreur lors de l'envoi");
+      const msg = (err as Error).message || "Erreur lors de l'envoi";
+      setUploadError(msg);
+      toast.error("Échec de l'envoi de la preuve", { description: msg });
     } finally {
       setUploading(false);
     }
