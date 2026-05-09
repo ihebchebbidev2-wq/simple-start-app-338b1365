@@ -1,15 +1,17 @@
 import { Link, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Landmark, Copy } from "lucide-react";
+import { Landmark, Copy, ImageIcon } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
+import { formatTND } from "@/lib/format";
 import iconCheck from "@/assets/icon-check.png";
 
 const OrderConfirmation = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as "fr" | "ar" | "en";
   const { id } = useParams();
   const location = useLocation();
-  const state = (location.state || {}) as { payment?: "cod" | "online"; total?: number; rib?: string; ribHolder?: string; ribBank?: string };
+  const state = (location.state || {}) as { payment?: "cod" | "online"; total?: number; rib?: string; ribHolder?: string; ribBank?: string; paymentProof?: string | null };
   const showRib = state.payment === "online";
   const RIB = state.rib || "24 031 228 1012 511101 73";
   const RIB_HOLDER = state.ribHolder || "HamaElectroSat";
@@ -32,8 +34,23 @@ const OrderConfirmation = () => {
               <Landmark className="h-4 w-4" /> Effectuez votre virement Flouci
             </div>
             <p className="text-sm text-muted-foreground">
-              Votre commande est enregistrée. Pour la confirmer, virez {state.total ? <b>{state.total} TND</b> : "le montant total"} vers le RIB ci-dessous en indiquant votre numéro de commande <b>{id}</b> en référence.
+              Votre commande est enregistrée. Pour la confirmer, virez le montant ci-dessous vers notre RIB en indiquant votre numéro de commande <b>{id}</b> en référence.
             </p>
+            {typeof state.total === "number" && (
+              <div className="rounded-lg bg-primary text-primary-foreground p-3 flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide opacity-80">Montant exact à virer</div>
+                  <div className="text-2xl font-extrabold tabular-nums">{formatTND(state.total, lang)}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(state.total!.toFixed(3))}
+                  className="h-8 px-2.5 rounded-md bg-primary-foreground/15 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1 hover:bg-primary-foreground/25"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copier
+                </button>
+              </div>
+            )}
             <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <div>
                 <div className="text-[11px] uppercase text-muted-foreground tracking-wide">Banque</div>
@@ -57,6 +74,14 @@ const OrderConfirmation = () => {
                 </button>
               </div>
             </div>
+            {state.paymentProof && (
+              <div>
+                <div className="text-[11px] uppercase text-muted-foreground tracking-wide mb-1.5 inline-flex items-center gap-1"><ImageIcon className="h-3 w-3" /> Votre preuve de virement</div>
+                <a href={state.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
+                  <img src={state.paymentProof} alt="Preuve de virement" className="h-40 w-auto rounded-lg border border-border object-cover" />
+                </a>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               Dès réception du virement, votre commande sera expédiée (produits physiques) ou vos clés envoyées par email (produits numériques).
             </p>
