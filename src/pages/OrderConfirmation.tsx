@@ -1,9 +1,12 @@
+import { useState, useRef } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Landmark, Copy, ImageIcon, AlertTriangle, Upload } from "lucide-react";
+import { Landmark, Copy, ImageIcon, AlertTriangle, Upload, Loader2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { formatTND } from "@/lib/format";
+import { api } from "@/lib/api";
+import { updateMyOrderProof } from "@/lib/my-orders";
 import iconCheck from "@/assets/icon-check.png";
 
 const OrderConfirmation = () => {
@@ -16,6 +19,38 @@ const OrderConfirmation = () => {
   const RIB = state.rib || "24 031 228 1012 511101 73";
   const RIB_HOLDER = state.ribHolder || "HamaElectroSat";
   const RIB_BANK = state.ribBank || "Flouci — Banque Virtuelle";
+
+  const [proof, setProof] = useState<string | null>(state.paymentProof || null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !id) return;
+    if (file.size > 5 * 1024 * 1024) { setUploadError("Fichier trop volumineux (max 5 Mo)."); return; }
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = () => reject(new Error("read error"));
+        r.readAsDataURL(file);
+      });
+      const res = await api.uploadPaymentProof(dataUrl);
+      const url = res.url || res.files?.[0]?.url;
+      if (!url) throw new Error("Upload échoué");
+      await api.updateOrder(id, { paymentProof: url }).catch(() => undefined);
+      updateMyOrderProof(id, url);
+      setProof(url);
+    } catch (err) {
+      setUploadError((err as Error).message || "Erreur lors de l'envoi");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <Layout>
@@ -74,15 +109,15 @@ const OrderConfirmation = () => {
                 </button>
               </div>
             </div>
-            {state.paymentProof && (
+            {proof && (
               <div>
                 <div className="text-[11px] uppercase text-muted-foreground tracking-wide mb-1.5 inline-flex items-center gap-1"><ImageIcon className="h-3 w-3" /> Votre preuve de virement</div>
-                <a href={state.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
-                  <img src={state.paymentProof} alt="Preuve de virement" className="h-40 w-auto rounded-lg border border-border object-cover" />
+                <a href={proof} target="_blank" rel="noreferrer" className="inline-block">
+                  <img src={proof} alt="Preuve de virement" className="h-40 w-auto rounded-lg border border-border object-cover" />
                 </a>
               </div>
             )}
-            {!state.paymentProof && (
+            {!proof && (
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-start">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
@@ -91,9 +126,28 @@ const OrderConfirmation = () => {
                     <p className="text-amber-700/90 mt-0.5">
                       Votre commande sera mise en attente tant que la preuve n'est pas reçue. Vous pouvez l'envoyer maintenant depuis la page <b>Mes commandes</b>.
                     </p>
-                    <Link to="/my-orders" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-amber-600 text-white text-xs font-semibold hover:opacity-90">
-                      <Upload className="h-3.5 w-3.5" /> Téléverser la preuve
-                    </Link>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={onPick}
+                      />
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => fileRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-amber-600 text-white text-xs font-semibold hover:opacity-90 disabled:opacity-60"
+                      >
+                        {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                        {uploading ? "Envoi…" : "Téléverser la preuve"}
+                      </button>
+                      <Link to="/my-orders" className="text-xs font-semibold text-amber-800 underline">
+                        Voir mes commandes
+                      </Link>
+                    </div>
+                    {uploadError && <p className="mt-1.5 text-amber-800 font-semibold">{uploadError}</p>}
                   </div>
                 </div>
               </div>
