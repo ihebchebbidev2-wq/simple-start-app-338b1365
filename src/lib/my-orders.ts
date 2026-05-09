@@ -32,6 +32,13 @@ export const removeMyOrder = (id: string): void => {
   } catch { /* noop */ }
 };
 
+export const updateMyOrderProof = (id: string, paymentProof: string): void => {
+  try {
+    const list = listMyOrders().map((o) => (o.id === id ? { ...o, paymentProof } : o));
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch { /* noop */ }
+};
+
 export const clearMyOrders = (): void => {
   try { localStorage.removeItem(KEY); } catch { /* noop */ }
 };
