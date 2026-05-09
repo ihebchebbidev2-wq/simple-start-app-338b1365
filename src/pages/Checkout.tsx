@@ -9,6 +9,7 @@ import { useCart } from "@/contexts/CartContext";
 import { formatTND } from "@/lib/format";
 import { placeOrder } from "@/lib/orders";
 import { api } from "@/lib/api";
+import { saveMyOrder } from "@/lib/my-orders";
 import { useCategories } from "@/hooks/use-categories";
 
 const baseSchema = z.object({
@@ -98,6 +99,7 @@ const Checkout = () => {
       });
 
       // Cash on delivery: order placed, go straight to confirmation.
+      saveMyOrder(order);
       clear();
       navigate(`/order-confirmation/${order.orderNumber || order.id}`, {
         state: { payment, total: order.total, rib: RIB, ribHolder: RIB_HOLDER, ribBank: RIB_BANK, paymentProof: order.paymentProof },

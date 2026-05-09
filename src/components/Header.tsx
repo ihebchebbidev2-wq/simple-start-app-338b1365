@@ -1,7 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
-import { Search, ShoppingCart, Menu, X, Phone, Package, Tv, Radio, Smartphone, Cable, Tag } from "lucide-react";
+import { Search, ShoppingCart, Menu, X, Phone, Package, Tv, Radio, Smartphone, Cable, Tag, ClipboardList } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useCatalog } from "@/hooks/use-catalog";
 import { useCategories } from "@/hooks/use-categories";
@@ -182,6 +182,15 @@ export const Header = () => {
             {/* Right actions */}
             <div className="flex items-center gap-3 sm:gap-5 ml-auto">
               <LanguageSwitcher />
+            <Link
+              to="/my-orders"
+              aria-label="Mes commandes"
+              title="Mes commandes"
+              className="relative flex items-center gap-2 px-3 py-2 rounded-md hover:bg-white/10 transition-colors"
+            >
+              <ClipboardList className="h-5 w-5" strokeWidth={2} />
+              <span className="hidden sm:inline text-xs font-semibold uppercase tracking-wider">Commandes</span>
+            </Link>
               <Link
                 to="/cart"
                 aria-label={`${t("nav.cart")} (${count})`}
