@@ -1,0 +1,173 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { ClipboardList, Package, Trash2, Image as ImageIcon, Landmark, Wallet, Copy, ChevronRight, ShoppingBag } from "lucide-react";
+import { Layout } from "@/components/Layout";
+import { SEO } from "@/components/SEO";
+import { formatTND } from "@/lib/format";
+import { listMyOrders, removeMyOrder, clearMyOrders, type StoredOrder } from "@/lib/my-orders";
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-amber-500/15 text-amber-700 border-amber-500/30",
+  confirmed: "bg-blue-500/15 text-blue-700 border-blue-500/30",
+  shipped: "bg-indigo-500/15 text-indigo-700 border-indigo-500/30",
+  delivered: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+  cancelled: "bg-rose-500/15 text-rose-700 border-rose-500/30",
+};
+
+const MyOrders = () => {
+  const { i18n } = useTranslation();
+  const lang = i18n.language as "fr" | "ar" | "en";
+  const [orders, setOrders] = useState<StoredOrder[]>([]);
+
+  useEffect(() => { setOrders(listMyOrders()); }, []);
+
+  const onRemove = (id: string) => {
+    removeMyOrder(id);
+    setOrders(listMyOrders());
+  };
+  const onClearAll = () => {
+    if (!confirm("Effacer l'historique de toutes vos commandes locales ?")) return;
+    clearMyOrders();
+    setOrders([]);
+  };
+
+  return (
+    <Layout>
+      <SEO title="Mes commandes — HamaElectroSat" description="Historique de vos commandes et preuves de virement" />
+
+      <div className="bg-primary text-primary-foreground">
+        <div className="container mx-auto px-4 py-8 md:py-10">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-full bg-accent/20 flex items-center justify-center">
+              <ClipboardList className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-extrabold">Mes commandes</h1>
+              <p className="text-xs md:text-sm text-primary-foreground/75">Historique enregistré sur cet appareil</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section className="container mx-auto px-4 py-8 md:py-12">
+        {orders.length === 0 ? (
+          <div className="max-w-md mx-auto text-center bg-card border border-border rounded-2xl p-10 shadow-card">
+            <div className="h-16 w-16 rounded-full bg-muted mx-auto flex items-center justify-center mb-4">
+              <ShoppingBag className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h2 className="font-bold text-lg mb-1">Aucune commande</h2>
+            <p className="text-sm text-muted-foreground mb-5">Vos commandes apparaîtront ici après votre premier achat.</p>
+            <Link to="/shop" className="inline-block px-6 py-3 rounded-full bg-gradient-cta text-white font-semibold">
+              Voir la boutique
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between mb-5">
+              <p className="text-sm text-muted-foreground">{orders.length} commande{orders.length > 1 ? "s" : ""}</p>
+              <button onClick={onClearAll} className="text-xs font-semibold text-destructive hover:underline inline-flex items-center gap-1">
+                <Trash2 className="h-3.5 w-3.5" /> Tout effacer
+              </button>
+            </div>
+
+            <ul className="space-y-4">
+              {orders.map((o) => {
+                const date = new Date(o.createdAt || o.savedAt);
+                const isOnline = o.payment === "online";
+                return (
+                  <li key={o.id} className="bg-card border border-border rounded-2xl p-5 shadow-card">
+                    <div className="flex flex-wrap items-start gap-3 justify-between">
+                      <div>
+                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">N° commande</div>
+                        <div className="text-lg font-extrabold text-gradient-brand">{o.orderNumber || o.id}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{date.toLocaleString(lang)}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${STATUS_STYLES[o.status] || "bg-muted text-muted-foreground border-border"}`}>
+                          {o.status}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-muted text-muted-foreground">
+                          {isOnline ? <Landmark className="h-3 w-3" /> : <Wallet className="h-3 w-3" />}
+                          {isOnline ? "Virement" : "À la livraison"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <ul className="mt-4 grid sm:grid-cols-2 gap-2">
+                      {o.items.map((it, i) => (
+                        <li key={i} className="flex items-center gap-3 text-sm bg-muted/30 rounded-lg p-2">
+                          {it.productImage && (
+                            <img src={it.productImage} alt="" className="h-10 w-10 rounded object-cover bg-card shrink-0" loading="lazy" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-xs line-clamp-1">{it.name}</div>
+                            <div className="text-[11px] text-muted-foreground">x{it.quantity} · {formatTND(it.price, lang)}</div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
+                      <div className="text-xs text-muted-foreground">
+                        {o.shippingCost > 0 ? `Sous-total ${formatTND(o.subtotal, lang)} + livraison ${formatTND(o.shippingCost, lang)}` : `Sous-total ${formatTND(o.subtotal, lang)}`}
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] uppercase text-muted-foreground tracking-wide">Total</div>
+                        <div className="text-xl font-extrabold text-primary tabular-nums">{formatTND(o.total, lang)}</div>
+                      </div>
+                    </div>
+
+                    {isOnline && (
+                      <div className="mt-4 rounded-xl border border-accent/30 bg-accent/5 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wide text-accent inline-flex items-center gap-1">
+                            <Landmark className="h-3.5 w-3.5" /> Virement Flouci
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigator.clipboard?.writeText(o.total.toFixed(3))}
+                            className="h-7 px-2 rounded-md bg-card border border-border text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-muted"
+                          >
+                            <Copy className="h-3 w-3" /> {formatTND(o.total, lang)}
+                          </button>
+                        </div>
+                        {o.paymentProof ? (
+                          <div>
+                            <div className="text-[11px] text-muted-foreground mb-1.5 inline-flex items-center gap-1">
+                              <ImageIcon className="h-3 w-3" /> Preuve de virement
+                            </div>
+                            <a href={o.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
+                              <img src={o.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
+                            </a>
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground">Aucune preuve enregistrée pour cette commande.</p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <Link
+                        to={`/order-confirmation/${o.orderNumber || o.id}`}
+                        state={{ payment: o.payment, total: o.total, paymentProof: o.paymentProof }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <Package className="h-3.5 w-3.5" /> Détails de la commande <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                      <button onClick={() => onRemove(o.id)} className="text-[11px] text-muted-foreground hover:text-destructive inline-flex items-center gap-1">
+                        <Trash2 className="h-3 w-3" /> Retirer
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+    </Layout>
+  );
+};
+
+export default MyOrders;
