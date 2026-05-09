@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, Package, Trash2, Image as ImageIcon, Landmark, Wallet, Copy, ChevronRight, ShoppingBag } from "lucide-react";
+import { ClipboardList, Package, Trash2, Image as ImageIcon, Landmark, Wallet, Copy, ChevronRight, ShoppingBag, AlertTriangle, Upload, Download, Loader2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { formatTND } from "@/lib/format";
-import { listMyOrders, removeMyOrder, clearMyOrders, type StoredOrder } from "@/lib/my-orders";
+import { listMyOrders, removeMyOrder, clearMyOrders, updateMyOrderProof, type StoredOrder } from "@/lib/my-orders";
+import { api } from "@/lib/api";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-500/15 text-amber-700 border-amber-500/30",
@@ -19,6 +20,9 @@ const MyOrders = () => {
   const { i18n } = useTranslation();
   const lang = i18n.language as "fr" | "ar" | "en";
   const [orders, setOrders] = useState<StoredOrder[]>([]);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => { setOrders(listMyOrders()); }, []);
 
@@ -30,6 +34,47 @@ const MyOrders = () => {
     if (!confirm("Effacer l'historique de toutes vos commandes locales ?")) return;
     clearMyOrders();
     setOrders([]);
+  };
+
+  const onProofPick = async (orderId: string, file?: File | null) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setError("Image > 5 Mo"); return; }
+    setError(null);
+    setUploadingId(orderId);
+    try {
+      const dataUrl: string = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result as string);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      const r = await api.uploadPaymentProof(dataUrl);
+      const url = r.files?.[0]?.url || r.url;
+      if (!url) throw new Error("Upload échoué");
+      updateMyOrderProof(orderId, url);
+      setOrders(listMyOrders());
+    } catch (e) {
+      setError((e as Error).message || "Upload échoué");
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const downloadProof = async (url: string, orderRef: string) => {
+    try {
+      const res = await fetch(url, { mode: "cors" });
+      const blob = await res.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").split("+")[0];
+      const a = document.createElement("a");
+      const obj = URL.createObjectURL(blob);
+      a.href = obj;
+      a.download = `preuve-virement-${orderRef}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(obj), 1000);
+    } catch {
+      // Fallback: open in new tab so user can long-press / right-click save
+      window.open(url, "_blank", "noreferrer");
+    }
   };
 
   return (
