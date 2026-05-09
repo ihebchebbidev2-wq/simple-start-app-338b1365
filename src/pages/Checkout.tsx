@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2, Mail, AlertTriangle, Landmark, Copy } from "lucide-react";
+import { ShieldCheck, Truck, User, MapPin, CreditCard, Wallet, AlertCircle, Loader2, Mail, AlertTriangle, Landmark, Copy, Upload, Image as ImageIcon, X } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { useCart } from "@/contexts/CartContext";
 import { formatTND } from "@/lib/format";
 import { placeOrder } from "@/lib/orders";
+import { api } from "@/lib/api";
 import { useCategories } from "@/hooks/use-categories";
 
 const baseSchema = z.object({
@@ -40,6 +41,9 @@ const Checkout = () => {
   const RIB_BANK = "Flouci — Banque Virtuelle";
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofUploading, setProofUploading] = useState(false);
+  const proofInput = useRef<HTMLInputElement>(null);
   const shipping = allDigital || subtotal >= 200 ? 0 : 7;
   const total = subtotal + shipping;
 
@@ -69,6 +73,10 @@ const Checkout = () => {
       return;
     }
     setErrors({});
+    if (payment === "online" && !proofUrl) {
+      setErrors({ _form: "Veuillez téléverser une capture d'écran de votre virement avant de valider." });
+      return;
+    }
     setSubmitting(true);
     try {
       const d = parsed.data as z.infer<typeof physicalSchema>;
@@ -86,17 +94,36 @@ const Checkout = () => {
           quantity: it.quantity,
         })),
         shippingCost: shipping,
+        paymentProof: payment === "online" ? proofUrl : null,
       });
 
       // Cash on delivery: order placed, go straight to confirmation.
       clear();
       navigate(`/order-confirmation/${order.orderNumber || order.id}`, {
-        state: { payment, total: order.total, rib: RIB, ribHolder: RIB_HOLDER, ribBank: RIB_BANK },
+        state: { payment, total: order.total, rib: RIB, ribHolder: RIB_HOLDER, ribBank: RIB_BANK, paymentProof: order.paymentProof },
       });
     } catch (err) {
       setErrors({ _form: (err as Error).message || t("checkout.formError") });
       setSubmitting(false);
     }
+  };
+
+  const onProofPick = async (file?: File | null) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setErrors((p) => ({ ...p, _form: "Image > 5 Mo" })); return; }
+    setProofUploading(true);
+    try {
+      const dataUrl: string = await new Promise((res, rej) => {
+        const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(file);
+      });
+      const r = await api.uploadPaymentProof(dataUrl);
+      const url = r.files?.[0]?.url || r.url;
+      if (!url) throw new Error("Upload échoué");
+      setProofUrl(url);
+      setErrors((p) => { const { _form, ...rest } = p; return rest; });
+    } catch (e) {
+      setErrors((p) => ({ ...p, _form: (e as Error).message || "Upload échoué" }));
+    } finally { setProofUploading(false); }
   };
 
   const inputClass = (name: string) =>
@@ -275,6 +302,19 @@ const Checkout = () => {
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
                       <Landmark className="h-4 w-4" /> Coordonnées bancaires
                     </div>
+                    <div className="rounded-lg bg-primary text-primary-foreground p-3 flex items-center justify-between">
+                      <div>
+                        <div className="text-[11px] uppercase tracking-wide opacity-80">Montant à virer</div>
+                        <div className="text-xl font-extrabold tabular-nums">{formatTND(total, lang)}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard?.writeText(total.toFixed(3))}
+                        className="h-8 px-2.5 rounded-md bg-primary-foreground/15 text-primary-foreground text-xs font-semibold inline-flex items-center gap-1 hover:bg-primary-foreground/25"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Copier
+                      </button>
+                    </div>
                     <div className="grid sm:grid-cols-2 gap-3 text-sm">
                       <div>
                         <div className="text-[11px] uppercase text-muted-foreground tracking-wide">Banque</div>
@@ -299,8 +339,42 @@ const Checkout = () => {
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Indiquez votre <b>nom</b> et votre <b>numéro de commande</b> en référence du virement. Vous recevrez le RIB également sur la page de confirmation.
+                      Indiquez votre <b>nom</b> en référence du virement, puis téléversez la capture d'écran ci-dessous pour confirmer.
                     </p>
+
+                    <div>
+                      <div className="text-[11px] uppercase text-muted-foreground tracking-wide mb-1.5">Preuve de virement <span className="text-destructive">*</span></div>
+                      <input
+                        ref={proofInput}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => onProofPick(e.target.files?.[0])}
+                      />
+                      {proofUrl ? (
+                        <div className="relative inline-block">
+                          <img src={proofUrl} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setProofUrl(null)}
+                            className="absolute -top-2 -end-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground inline-flex items-center justify-center shadow"
+                            aria-label="Retirer"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => proofInput.current?.click()}
+                          disabled={proofUploading}
+                          className="w-full rounded-lg border-2 border-dashed border-accent/40 bg-card hover:border-accent transition-smooth p-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-accent disabled:opacity-60"
+                        >
+                          {proofUploading ? <><Loader2 className="h-4 w-4 animate-spin" /> Téléversement…</> : <><Upload className="h-4 w-4" /> Téléverser la capture</>}
+                        </button>
+                      )}
+                      <p className="mt-1.5 text-[11px] text-muted-foreground inline-flex items-center gap-1"><ImageIcon className="h-3 w-3" /> JPG, PNG ou WEBP — 5 Mo max.</p>
+                    </div>
                   </div>
                 )}
 

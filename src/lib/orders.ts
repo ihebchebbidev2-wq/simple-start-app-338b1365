@@ -25,6 +25,7 @@ export interface Order {
   total: number;
   status: OrderStatus;
   flouci?: null;
+  paymentProof?: string | null;
 }
 
 const apiToOrder = (o: ApiOrder): Order => ({
@@ -46,6 +47,7 @@ const apiToOrder = (o: ApiOrder): Order => ({
   total: o.total,
   status: o.status,
   flouci: o.flouci ?? null,
+  paymentProof: o.paymentProof ?? null,
 });
 
 export const loadOrders = async (filters?: { status?: string; search?: string; from?: string; to?: string }): Promise<Order[]> => {
@@ -72,6 +74,7 @@ export const placeOrder = async (data: {
   payment: "cod" | "online";
   items: Array<{ productId: string; productName: string; productImage?: string | null; unitPrice: number; quantity: number }>;
   shippingCost: number;
+  paymentProof?: string | null;
 }): Promise<Order> => {
   const r = await api.createOrder(data);
   return apiToOrder(r.order);

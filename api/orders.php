@@ -52,6 +52,7 @@ function hydrateOrder($db, $row) {
         'subtotal'     => (float)$row['subtotal'],
         'shippingCost' => (float)$row['shipping_cost'],
         'total'        => (float)$row['total'],
+        'paymentProof' => $row['payment_proof_url'] ?? null,
         'items'        => $items,
         'flouci'       => $flouci,
         'createdAt'    => $row['created_at'],
@@ -123,22 +124,23 @@ if ($method === 'POST') {
     $shippingCost = (float)($body['shippingCost'] ?? 0);
     $total = $subtotal + $shippingCost;
 
-    // Flouci removed — only cash on delivery is supported.
-    $payment = 'cod';
+    // Accept either 'cod' (cash on delivery) or 'online' (Flouci virement).
+    $payment = ($body['payment'] ?? 'cod') === 'online' ? 'online' : 'cod';
+    $paymentProof = isset($body['paymentProof']) ? substr((string)$body['paymentProof'], 0, 500) : null;
 
     $st = $db->prepare("INSERT INTO hamasat_orders
         (id, order_number, user_id,
          customer_full_name, customer_email, customer_phone,
          shipping_address, shipping_city, shipping_governorate, shipping_postal, shipping_notes,
-         payment_method, status, subtotal, shipping_cost, total, created_at, updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, NOW(), NOW())");
+         payment_method, status, subtotal, shipping_cost, total, payment_proof_url, created_at, updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, NOW(), NOW())");
     $st->execute([
         $newId, $orderNum, $body['userId'] ?? null,
         $cust['fullName'] ?? '', $cust['email'] ?? '', $cust['phone'] ?? '',
         $ship['address'] ?? '', $ship['city'] ?? '', $ship['governorate'] ?? '', $ship['postal'] ?? '', $ship['notes'] ?? null,
         $payment,
         $body['status']  ?? 'pending',
-        $subtotal, $shippingCost, $total,
+        $subtotal, $shippingCost, $total, $paymentProof,
     ]);
 
     $ins = $db->prepare("INSERT INTO hamasat_order_items
@@ -169,7 +171,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
 
     $fields = []; $params = [];
     $allowedStatuses = ['pending','confirmed','shipped','delivered','cancelled'];
-    $allowedPayments = ['cod'];
+    $allowedPayments = ['cod','online'];
     if (isset($body['status'])) {
         if (!in_array($body['status'], $allowedStatuses, true)) {
             jsonResponse(['success'=>false, 'error'=>'Invalid status'], 400);

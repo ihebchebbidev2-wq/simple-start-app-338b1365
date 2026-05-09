@@ -208,6 +208,14 @@ export const AdminOrders = () => {
               <section>
                 <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-1.5">Paiement</h3>
                 <div className="capitalize">{selected.payment === "cod" ? "Cash à la livraison" : "Paiement sécurisé en ligne"}</div>
+                {selected.paymentProof && (
+                  <div className="mt-2">
+                    <div className="text-[11px] uppercase text-muted-foreground tracking-wide mb-1">Preuve de virement</div>
+                    <a href={selected.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
+                      <img src={selected.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
+                    </a>
+                  </div>
+                )}
               </section>
               <section>
                 <h3 className="text-xs uppercase tracking-wider text-muted-foreground mb-1.5">Articles</h3>
