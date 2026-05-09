@@ -116,6 +116,12 @@ const MyOrders = () => {
               </button>
             </div>
 
+            {error && (
+              <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm inline-flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" /> {error}
+              </div>
+            )}
+
             <ul className="space-y-4">
               {orders.map((o) => {
                 const date = new Date(o.createdAt || o.savedAt);
