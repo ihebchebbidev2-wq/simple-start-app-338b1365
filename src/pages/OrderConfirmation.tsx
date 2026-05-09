@@ -1,6 +1,6 @@
 import { Link, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Landmark, Copy, ImageIcon } from "lucide-react";
+import { Landmark, Copy, ImageIcon, AlertTriangle, Upload } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { formatTND } from "@/lib/format";
@@ -80,6 +80,22 @@ const OrderConfirmation = () => {
                 <a href={state.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
                   <img src={state.paymentProof} alt="Preuve de virement" className="h-40 w-auto rounded-lg border border-border object-cover" />
                 </a>
+              </div>
+            )}
+            {!state.paymentProof && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-start">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div className="flex-1 text-xs">
+                    <p className="font-bold text-amber-800">Preuve de virement manquante</p>
+                    <p className="text-amber-700/90 mt-0.5">
+                      Votre commande sera mise en attente tant que la preuve n'est pas reçue. Vous pouvez l'envoyer maintenant depuis la page <b>Mes commandes</b>.
+                    </p>
+                    <Link to="/my-orders" className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-amber-600 text-white text-xs font-semibold hover:opacity-90">
+                      <Upload className="h-3.5 w-3.5" /> Téléverser la preuve
+                    </Link>
+                  </div>
+                </div>
               </div>
             )}
             <p className="text-xs text-muted-foreground">
