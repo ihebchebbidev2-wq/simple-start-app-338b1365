@@ -182,13 +182,61 @@ const MyOrders = () => {
                             <div className="text-[11px] text-muted-foreground mb-1.5 inline-flex items-center gap-1">
                               <ImageIcon className="h-3 w-3" /> Preuve de virement
                             </div>
-                            <a href={o.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
-                              <img src={o.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
-                            </a>
+                            <div className="flex flex-wrap items-end gap-2">
+                              <a href={o.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
+                                <img src={o.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
+                              </a>
+                              <div className="flex flex-col gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => downloadProof(o.paymentProof!, o.orderNumber || o.id)}
+                                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
+                                >
+                                  <Download className="h-3.5 w-3.5" /> Télécharger
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputs.current[o.id]?.click()}
+                                  disabled={uploadingId === o.id}
+                                  className="h-8 px-3 rounded-md bg-card border border-border text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-60"
+                                >
+                                  {uploadingId === o.id
+                                    ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Envoi…</>
+                                    : <><Upload className="h-3.5 w-3.5" /> Remplacer</>}
+                                </button>
+                              </div>
+                            </div>
                           </div>
                         ) : (
-                          <p className="text-[11px] text-muted-foreground">Aucune preuve enregistrée pour cette commande.</p>
+                          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                            <div className="flex items-start gap-2">
+                              <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                              <div className="flex-1 text-xs">
+                                <p className="font-bold text-amber-800">Preuve de virement manquante</p>
+                                <p className="text-amber-700/90 mt-0.5">
+                                  Votre commande ne sera traitée qu'après réception du virement et de sa preuve. Veuillez téléverser la capture d'écran de votre virement Flouci ci-dessous.
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => fileInputs.current[o.id]?.click()}
+                              disabled={uploadingId === o.id}
+                              className="mt-3 w-full rounded-lg border-2 border-dashed border-amber-500/50 bg-card hover:border-amber-600 transition-smooth p-3 inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-800 disabled:opacity-60"
+                            >
+                              {uploadingId === o.id
+                                ? <><Loader2 className="h-4 w-4 animate-spin" /> Envoi en cours…</>
+                                : <><Upload className="h-4 w-4" /> Téléverser la preuve maintenant</>}
+                            </button>
+                          </div>
                         )}
+                        <input
+                          ref={(el) => { fileInputs.current[o.id] = el; }}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => onProofPick(o.id, e.target.files?.[0])}
+                        />
                       </div>
                     )}
 
