@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, Package, Trash2, Image as ImageIcon, Landmark, Wallet, Copy, ChevronRight, ShoppingBag } from "lucide-react";
+import { ClipboardList, Package, Trash2, Image as ImageIcon, Landmark, Wallet, Copy, ChevronRight, ShoppingBag, AlertTriangle, Upload, Download, Loader2 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { SEO } from "@/components/SEO";
 import { formatTND } from "@/lib/format";
-import { listMyOrders, removeMyOrder, clearMyOrders, type StoredOrder } from "@/lib/my-orders";
+import { listMyOrders, removeMyOrder, clearMyOrders, updateMyOrderProof, type StoredOrder } from "@/lib/my-orders";
+import { api } from "@/lib/api";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-500/15 text-amber-700 border-amber-500/30",
@@ -19,6 +20,9 @@ const MyOrders = () => {
   const { i18n } = useTranslation();
   const lang = i18n.language as "fr" | "ar" | "en";
   const [orders, setOrders] = useState<StoredOrder[]>([]);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => { setOrders(listMyOrders()); }, []);
 
@@ -30,6 +34,47 @@ const MyOrders = () => {
     if (!confirm("Effacer l'historique de toutes vos commandes locales ?")) return;
     clearMyOrders();
     setOrders([]);
+  };
+
+  const onProofPick = async (orderId: string, file?: File | null) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setError("Image > 5 Mo"); return; }
+    setError(null);
+    setUploadingId(orderId);
+    try {
+      const dataUrl: string = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result as string);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      const r = await api.uploadPaymentProof(dataUrl);
+      const url = r.files?.[0]?.url || r.url;
+      if (!url) throw new Error("Upload échoué");
+      updateMyOrderProof(orderId, url);
+      setOrders(listMyOrders());
+    } catch (e) {
+      setError((e as Error).message || "Upload échoué");
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const downloadProof = async (url: string, orderRef: string) => {
+    try {
+      const res = await fetch(url, { mode: "cors" });
+      const blob = await res.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").split("+")[0];
+      const a = document.createElement("a");
+      const obj = URL.createObjectURL(blob);
+      a.href = obj;
+      a.download = `preuve-virement-${orderRef}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(obj), 1000);
+    } catch {
+      // Fallback: open in new tab so user can long-press / right-click save
+      window.open(url, "_blank", "noreferrer");
+    }
   };
 
   return (
@@ -70,6 +115,12 @@ const MyOrders = () => {
                 <Trash2 className="h-3.5 w-3.5" /> Tout effacer
               </button>
             </div>
+
+            {error && (
+              <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm inline-flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" /> {error}
+              </div>
+            )}
 
             <ul className="space-y-4">
               {orders.map((o) => {
@@ -137,13 +188,61 @@ const MyOrders = () => {
                             <div className="text-[11px] text-muted-foreground mb-1.5 inline-flex items-center gap-1">
                               <ImageIcon className="h-3 w-3" /> Preuve de virement
                             </div>
-                            <a href={o.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
-                              <img src={o.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
-                            </a>
+                            <div className="flex flex-wrap items-end gap-2">
+                              <a href={o.paymentProof} target="_blank" rel="noreferrer" className="inline-block">
+                                <img src={o.paymentProof} alt="Preuve de virement" className="h-32 w-auto rounded-lg border border-border object-cover hover:opacity-90 transition" />
+                              </a>
+                              <div className="flex flex-col gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => downloadProof(o.paymentProof!, o.orderNumber || o.id)}
+                                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
+                                >
+                                  <Download className="h-3.5 w-3.5" /> Télécharger
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputs.current[o.id]?.click()}
+                                  disabled={uploadingId === o.id}
+                                  className="h-8 px-3 rounded-md bg-card border border-border text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-60"
+                                >
+                                  {uploadingId === o.id
+                                    ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Envoi…</>
+                                    : <><Upload className="h-3.5 w-3.5" /> Remplacer</>}
+                                </button>
+                              </div>
+                            </div>
                           </div>
                         ) : (
-                          <p className="text-[11px] text-muted-foreground">Aucune preuve enregistrée pour cette commande.</p>
+                          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                            <div className="flex items-start gap-2">
+                              <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                              <div className="flex-1 text-xs">
+                                <p className="font-bold text-amber-800">Preuve de virement manquante</p>
+                                <p className="text-amber-700/90 mt-0.5">
+                                  Votre commande ne sera traitée qu'après réception du virement et de sa preuve. Veuillez téléverser la capture d'écran de votre virement Flouci ci-dessous.
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => fileInputs.current[o.id]?.click()}
+                              disabled={uploadingId === o.id}
+                              className="mt-3 w-full rounded-lg border-2 border-dashed border-amber-500/50 bg-card hover:border-amber-600 transition-smooth p-3 inline-flex items-center justify-center gap-2 text-xs font-semibold text-amber-800 disabled:opacity-60"
+                            >
+                              {uploadingId === o.id
+                                ? <><Loader2 className="h-4 w-4 animate-spin" /> Envoi en cours…</>
+                                : <><Upload className="h-4 w-4" /> Téléverser la preuve maintenant</>}
+                            </button>
+                          </div>
                         )}
+                        <input
+                          ref={(el) => { fileInputs.current[o.id] = el; }}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => onProofPick(o.id, e.target.files?.[0])}
+                        />
                       </div>
                     )}
 
