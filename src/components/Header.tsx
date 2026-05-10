@@ -55,12 +55,11 @@ export const Header = () => {
   const ICONS: Record<string, typeof Package> = { iptv: Tv, bein: Radio, android: Smartphone };
   const megaLinks = [
     { to: "/shop", label: t("nav.shop"), Icon: Package },
-    ...categories.slice(0, 5).map((c) => ({
+    ...categories.map((c) => ({
       to: `/category/${c.id}`,
       label: c.name[lang] || c.name.fr || c.name.en || c.id,
       Icon: ICONS[c.id] || Tag,
     })),
-    { to: "/shop", label: t("nav.categories"), Icon: Cable },
   ];
 
   const onSearch = (e: React.FormEvent) => {
