@@ -276,22 +276,53 @@ export const Header = () => {
       {mobileOpen && (
         <div className="lg:hidden bg-brand-blue-deep border-t border-white/10 animate-fade-in-up">
           <div className="container mx-auto px-4 py-3 space-y-1">
-            {megaLinks.map(({ to, label, Icon }) => (
-              <NavLink
-                key={to + label}
-                to={to}
-                end={to === "/"}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-3 rounded-md text-xs font-bold tracking-wider uppercase transition-colors ${
-                    isActive ? "bg-white/10 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </NavLink>
-            ))}
+            <NavLink
+              to="/shop"
+              end
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-3 rounded-md text-xs font-bold tracking-wider uppercase transition-colors ${
+                  isActive ? "bg-white/10 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Package className="h-4 w-4" />
+              {t("nav.shop")}
+            </NavLink>
+            {categories.map((c) => {
+              const Icon = ICONS[c.id] || Tag;
+              const subs = subcategories.filter((s) => s.categoryId === c.id);
+              return (
+                <div key={c.id} className="space-y-1">
+                  <NavLink
+                    to={`/category/${c.id}`}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-3 rounded-md text-xs font-bold tracking-wider uppercase transition-colors ${
+                        isActive ? "bg-white/10 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
+                      }`
+                    }
+                  >
+                    <Icon className="h-4 w-4" />
+                    {c.name[lang] || c.name.fr || c.name.en || c.id}
+                  </NavLink>
+                  {subs.length > 0 && (
+                    <div className="ms-8 ps-2 border-s border-white/10 space-y-0.5">
+                      {subs.map((s) => (
+                        <NavLink
+                          key={s.id}
+                          to={`/category/${c.id}?sub=${encodeURIComponent(s.id)}`}
+                          onClick={() => setMobileOpen(false)}
+                          className="block px-3 py-2 rounded-md text-[11px] font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+                        >
+                          {s.name[lang] || s.name.fr || s.name.en || s.id}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
