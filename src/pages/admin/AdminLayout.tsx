@@ -26,7 +26,7 @@ export const AdminLayout = ({
   ];
 
   return (
-    <div className="min-h-screen flex bg-muted/30">
+    <div className="admin-theme min-h-screen flex bg-muted/30">
       <aside className="hidden md:flex w-64 shrink-0 flex-col bg-background border-r border-border sticky top-0 h-screen">
         <div className="px-6 py-6 border-b border-border">
           <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">HamaElectroSat</div>

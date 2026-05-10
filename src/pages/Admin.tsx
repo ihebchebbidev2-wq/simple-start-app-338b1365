@@ -68,7 +68,7 @@ const Admin = () => {
     return (
       <>
         <SEO title="Admin — HamaElectroSat" description="Backoffice" />
-        <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+        <div className="admin-theme min-h-screen flex items-center justify-center bg-muted/30 p-4">
           <div className="w-full max-w-sm bg-background rounded-2xl border border-border p-8 shadow-sm">
             <div className="text-center mb-6">
               <div className="inline-flex p-3 rounded-2xl bg-foreground text-background mb-4">
