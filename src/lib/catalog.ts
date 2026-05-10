@@ -1,6 +1,8 @@
 import { products as seedProducts, type Product, type CategoryKey, type Localized } from "@/data/products";
 import { api, type ApiProduct } from "@/lib/api";
 import { resolveProductImage, resolveProductGallery } from "@/lib/product-images";
+import { refreshCategories } from "@/hooks/use-categories";
+import { refreshSubcategories } from "@/hooks/use-subcategories";
 
 /**
  * Catalog layer — backed by the live PHP API.
@@ -21,6 +23,38 @@ export const subscribeCatalog = (l: Listener) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+
+// Cross-tab synchronization — when admin edits a product in one tab,
+// every other open tab refreshes its catalog/categories instantly.
+const CHANNEL_NAME = "hamasat-catalog-sync";
+let bc: BroadcastChannel | null = null;
+if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+  try {
+    bc = new BroadcastChannel(CHANNEL_NAME);
+    bc.onmessage = (e) => {
+      if (e.data === "catalog-updated") {
+        // Force refresh every cache so all subscribers re-render.
+        refreshCatalog(true).catch(() => {});
+        refreshCategories(true).catch(() => {});
+        refreshSubcategories(true).catch(() => {});
+      }
+    };
+  } catch { bc = null; }
+}
+const broadcastUpdate = () => {
+  try { bc?.postMessage("catalog-updated"); } catch { /* ignore */ }
+  // Fallback for browsers without BroadcastChannel
+  try { localStorage.setItem("hamasat-catalog-ping", String(Date.now())); } catch { /* ignore */ }
+};
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === "hamasat-catalog-ping") {
+      refreshCatalog(true).catch(() => {});
+      refreshCategories(true).catch(() => {});
+      refreshSubcategories(true).catch(() => {});
+    }
+  });
+}
 
 const apiToProduct = (p: ApiProduct): Product => {
   const rawImage = p.image || (p.gallery?.[0] ?? "");
@@ -166,13 +200,19 @@ export const upsertProduct = async (product: Product): Promise<Product> => {
     const r = await api.createProduct(productToApi(product));
     saved = r.product;
   }
-  await refreshCatalog(true);
+  await Promise.all([
+    refreshCatalog(true),
+    refreshCategories(true).catch(() => undefined),
+    refreshSubcategories(true).catch(() => undefined),
+  ]);
+  broadcastUpdate();
   return apiToProduct(saved);
 };
 
 export const deleteProduct = async (id: string): Promise<void> => {
   await api.deleteProduct(id);
   await refreshCatalog(true);
+  broadcastUpdate();
 };
 
 export const duplicateProduct = async (id: string): Promise<Product | null> => {
