@@ -5,6 +5,7 @@ import { Search, ShoppingCart, Menu, X, Phone, Package, Tv, Radio, Smartphone, C
 import { useCart } from "@/contexts/CartContext";
 import { useCatalog } from "@/hooks/use-catalog";
 import { useCategories } from "@/hooks/use-categories";
+import { useSubcategories } from "@/hooks/use-subcategories";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { formatTND } from "@/lib/format";
 import logo from "@/assets/logo.png";
@@ -50,6 +51,7 @@ export const Header = () => {
   }, [q, products, lang]);
 
   const categories = useCategories();
+  const subcategories = useSubcategories();
   const ICONS: Record<string, typeof Package> = { iptv: Tv, bein: Radio, android: Smartphone };
   const megaLinks = [
     { to: "/shop", label: t("nav.shop"), Icon: Package },
