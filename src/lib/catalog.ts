@@ -41,11 +41,12 @@ if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
     };
   } catch { bc = null; }
 }
-const broadcastUpdate = () => {
+export const broadcastCatalogUpdate = () => {
   try { bc?.postMessage("catalog-updated"); } catch { /* ignore */ }
   // Fallback for browsers without BroadcastChannel
   try { localStorage.setItem("hamasat-catalog-ping", String(Date.now())); } catch { /* ignore */ }
 };
+const broadcastUpdate = broadcastCatalogUpdate;
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (e.key === "hamasat-catalog-ping") {
