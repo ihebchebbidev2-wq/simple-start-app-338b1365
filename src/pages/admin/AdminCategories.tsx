@@ -3,6 +3,8 @@ import { Loader2, Save, Upload, RotateCcw, Image as ImageIcon, Plus, Trash2, Tag
 import { toast } from "sonner";
 import { api, type ApiCategory, type ApiSubcategory, type Lang } from "@/lib/api";
 import { refreshSubcategories, useSubcategories } from "@/hooks/use-subcategories";
+import { refreshCatalog, broadcastCatalogUpdate } from "@/lib/catalog";
+import { refreshCategories } from "@/hooks/use-categories";
 import iptvDefault from "@/assets/iptv-strong8k.jpg";
 import androidDefault from "@/assets/box-xiaomi-s3.jpg";
 import beinDefault from "@/assets/bein-12m.jpg";
@@ -114,6 +116,8 @@ const CategoryCard = ({
       const saved = await api.updateCategory(cat.id, { image: url, imagePath: path });
       setImage(saved.category.image || url);
       onSaved(saved.category);
+      await Promise.all([refreshCategories(true), refreshCatalog(true)]);
+      broadcastCatalogUpdate();
       toast.success("Image téléversée et enregistrée");
     } catch (e) {
       toast.error("Upload échoué : " + ((e as Error).message || "erreur"));
@@ -135,6 +139,8 @@ const CategoryCard = ({
       const next = r.category.image || def?.image || "";
       setImage(next);
       onSaved({ ...r.category, image: next });
+      await Promise.all([refreshCategories(true), refreshCatalog(true)]);
+      broadcastCatalogUpdate();
       toast.success("Image par défaut restaurée");
     } catch (e) {
       toast.error((e as Error).message || "Réinitialisation échouée");
@@ -149,6 +155,8 @@ const CategoryCard = ({
       });
       toast.success(`Catégorie "${name.fr || cat.id}" enregistrée`);
       onSaved(r.category);
+      await Promise.all([refreshCategories(true), refreshCatalog(true)]);
+      broadcastCatalogUpdate();
     } catch (e) {
       toast.error((e as Error).message || "Erreur d'enregistrement");
     } finally { setSaving(false); }
@@ -206,6 +214,8 @@ const CategoryCard = ({
                     await api.deleteCategory(cat.id);
                     toast.success("Catégorie supprimée");
                     onDeleted?.(cat.id);
+                    await Promise.all([refreshCategories(true), refreshCatalog(true)]);
+                    broadcastCatalogUpdate();
                   } catch (e) {
                     toast.error((e as Error).message || "Suppression échouée");
                   }
@@ -284,6 +294,7 @@ const SubcategoryManager = ({ categoryId, initialQuery = "" }: { categoryId: str
     try {
       await api.createSubcategory({ categoryId, name });
       await refreshSubcategories(true);
+      broadcastCatalogUpdate();
       setName({ fr: "", ar: "", en: "" });
       toast.success("Sous-catégorie ajoutée");
     } catch (e) {
@@ -296,6 +307,8 @@ const SubcategoryManager = ({ categoryId, initialQuery = "" }: { categoryId: str
     try {
       await api.deleteSubcategory(s.id);
       await refreshSubcategories(true);
+      await refreshCatalog(true);
+      broadcastCatalogUpdate();
       toast.success("Supprimée");
     } catch (e) {
       toast.error((e as Error).message || "Suppression échouée");
@@ -318,6 +331,7 @@ const SubcategoryManager = ({ categoryId, initialQuery = "" }: { categoryId: str
     try {
       await api.updateSubcategory(editingId, { name: editName });
       await refreshSubcategories(true);
+      broadcastCatalogUpdate();
       setEditingId(null);
       toast.success("Sous-catégorie mise à jour");
     } catch (e) {
@@ -328,6 +342,7 @@ const SubcategoryManager = ({ categoryId, initialQuery = "" }: { categoryId: str
     try {
       await api.updateSubcategory(s.id, { sortOrder: (s.sortOrder ?? 0) + dir });
       await refreshSubcategories(true);
+      broadcastCatalogUpdate();
     } catch (e) {
       toast.error((e as Error).message || "Échec");
     }
