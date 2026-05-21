@@ -115,9 +115,7 @@ export const AdminMeta = () => {
 
   const buildProductPayload = () => {
     const base = cfg.websiteBase.replace(/\/$/, "");
-    return products
-      .filter((p) => p.isPublished !== false)
-      .map((p) => ({
+    return products.map((p) => ({
         method: "UPDATE" as const,
         retailer_id: p.slug || p.id,
         data: {
