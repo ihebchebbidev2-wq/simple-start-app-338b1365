@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  Facebook, Loader2, CheckCircle2, AlertTriangle, ExternalLink,
+  Share2, Loader2, CheckCircle2, AlertTriangle, ExternalLink,
   RefreshCw, Upload, Eye, EyeOff, BookOpen, ShoppingBag, Megaphone, Link2,
 } from "lucide-react";
 import { api } from "@/lib/api";
