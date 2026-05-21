@@ -172,7 +172,7 @@ export const AdminMeta = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Facebook className="h-7 w-7 text-[#1877F2]" /> Intégration Meta (Facebook & Instagram)
+            <Share2 className="h-7 w-7 text-[#1877F2]" /> Intégration Meta (Facebook & Instagram)
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Connectez votre Page, votre Catalogue Commerce et votre Compte publicitaire pour gérer produits & publicités.
@@ -304,7 +304,7 @@ export const AdminMeta = () => {
       <section className="bg-background rounded-2xl border border-border p-6 space-y-4">
         <h2 className="font-bold flex items-center gap-2"><ShoppingBag className="h-4 w-4" /> Synchronisation du catalogue</h2>
         <p className="text-sm text-muted-foreground">
-          Envoie tous les produits publiés ({products.filter((p) => p.isPublished !== false).length} produit(s))
+          Envoie tous les produits ({products.length} produit(s))
           vers votre Catalogue Commerce Meta — les produits existants seront mis à jour (matching par <code>retailer_id = slug</code>).
         </p>
         <button onClick={onSyncProducts} disabled={syncing || !cfg.accessToken || !cfg.catalogId}
