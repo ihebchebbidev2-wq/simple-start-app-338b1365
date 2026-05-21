@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Store, Layers } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Store, Layers, Share2 } from "lucide-react";
 
 // Session key kept for backward compatibility (admin presence flag).
 export const ADMIN_SESSION_KEY = "hama_admin_session_v1";
@@ -12,8 +12,8 @@ export const AdminLayout = ({
   onLogout,
 }: {
   children: ReactNode;
-  section: "dashboard" | "orders" | "products" | "categories" | "settings";
-  setSection: (s: "dashboard" | "orders" | "products" | "categories" | "settings") => void;
+  section: "dashboard" | "orders" | "products" | "categories" | "meta" | "settings";
+  setSection: (s: "dashboard" | "orders" | "products" | "categories" | "meta" | "settings") => void;
   onLogout: () => void;
 }) => {
   const navigate = useNavigate();
@@ -22,6 +22,7 @@ export const AdminLayout = ({
     { key: "orders" as const, icon: ShoppingBag, label: "Commandes" },
     { key: "products" as const, icon: Package, label: "Produits" },
     { key: "categories" as const, icon: Layers, label: "Catégories" },
+    { key: "meta" as const, icon: Share2, label: "Meta / Facebook" },
     { key: "settings" as const, icon: Settings, label: "Paramètres" },
   ];
 

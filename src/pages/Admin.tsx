@@ -6,11 +6,12 @@ import { AdminDashboard } from "./admin/AdminDashboard";
 import { AdminOrders } from "./admin/AdminOrders";
 import { AdminProducts } from "./admin/AdminProducts";
 import { AdminCategories } from "./admin/AdminCategories";
+import { AdminMeta } from "./admin/AdminMeta";
 import { AdminSettings } from "./admin/AdminSettings";
 import { LockKeyhole, Loader2 } from "lucide-react";
 import { api, getAdminToken, setAdminToken } from "@/lib/api";
 
-type Section = "dashboard" | "orders" | "products" | "categories" | "settings";
+type Section = "dashboard" | "orders" | "products" | "categories" | "meta" | "settings";
 
 const Admin = () => {
   const [authed, setAuthed] = useState(false);
@@ -104,6 +105,7 @@ const Admin = () => {
         {section === "orders" && <AdminOrders />}
         {section === "products" && <AdminProducts />}
         {section === "categories" && <AdminCategories />}
+        {section === "meta" && <AdminMeta />}
         {section === "settings" && <AdminSettings />}
       </AdminLayout>
     </>
