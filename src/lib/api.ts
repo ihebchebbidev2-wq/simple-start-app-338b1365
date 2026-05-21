@@ -262,4 +262,12 @@ export const api = {
   deleteSubcategory: (id: string) =>
     apiCall<{ success: boolean }>(
       "subcategories.php", { method: "DELETE", query: { id }, auth: true }),
+
+  // Settings (key/value JSON store)
+  getSetting: <T = unknown>(key: string) =>
+    apiCall<{ success: boolean; setting: { key: string; value: T } }>(
+      "settings.php", { query: { key } }),
+  saveSetting: (key: string, value: unknown) =>
+    apiCall<{ success: boolean }>(
+      "settings.php", { method: "PUT", body: { value }, query: { key }, auth: true }),
 };
