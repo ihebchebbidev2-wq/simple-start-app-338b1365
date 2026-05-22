@@ -185,54 +185,192 @@ export const AdminMeta = () => {
 
       {/* Step-by-step guide */}
       <section className="bg-background rounded-2xl border border-border p-6">
-        <h2 className="font-bold flex items-center gap-2 mb-4"><BookOpen className="h-4 w-4" /> Guide pas-à-pas (5 minutes)</h2>
-        <ol className="space-y-3 text-sm list-decimal pl-5 marker:text-muted-foreground marker:font-semibold">
-          <li>
-            <strong>Créez un compte Meta Business.</strong> Allez sur{" "}
-            <a href="https://business.facebook.com/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline inline-flex items-center gap-1">business.facebook.com <ExternalLink className="h-3 w-3" /></a>
-            {" "}et créez un Business Manager si vous n'en avez pas.
-          </li>
-          <li>
-            <strong>Créez une App Meta.</strong> Rendez-vous sur{" "}
-            <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline inline-flex items-center gap-1">developers.facebook.com/apps <ExternalLink className="h-3 w-3" /></a>
-            {" "}→ <em>Créer une App</em> → type <strong>Business</strong>. Notez l'<strong>App ID</strong>.
-          </li>
-          <li>
-            <strong>Ajoutez les produits</strong> à votre App : <em>Marketing API</em>, <em>Commerce / Catalog</em>, <em>Facebook Login for Business</em>.
-          </li>
-          <li>
-            <strong>Créez un Catalogue Commerce.</strong> Dans Business Manager → <em>Commerce Manager</em> →{" "}
-            <a href="https://business.facebook.com/commerce/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline inline-flex items-center gap-1">Créer un catalogue <ExternalLink className="h-3 w-3" /></a>
-            {" "}(type <strong>E-commerce</strong>, devise <strong>TND</strong>). Copiez l'<strong>ID du catalogue</strong>.
-          </li>
-          <li>
-            <strong>Reliez votre Page Facebook</strong> et votre compte <strong>Instagram Business</strong> au catalogue dans Commerce Manager → <em>Paramètres</em> → <em>Canaux</em>.
-          </li>
-          <li>
-            <strong>Compte publicitaire.</strong> Dans Business Manager → <em>Comptes publicitaires</em> → créez-en un (devise <strong>TND</strong>, fuseau <strong>Africa/Tunis</strong>) et copiez l'ID (format <code className="bg-muted px-1 rounded">act_XXXXXXXXX</code>).
-          </li>
-          <li>
-            <strong>Pixel Meta.</strong> Dans <em>Sources de données</em> → créez un Pixel et copiez son ID. (Il sera utilisé pour suivre les conversions du site.)
-          </li>
-          <li>
-            <strong>Générez un jeton d'accès longue durée.</strong>
-            <ul className="list-disc pl-5 mt-1 space-y-1 text-muted-foreground">
-              <li>Méthode recommandée : créez un <strong>Utilisateur Système</strong> dans Business Manager → <em>Paramètres</em> → <em>Utilisateurs Système</em> → <em>Générer un nouveau jeton</em>.</li>
-              <li>Sélectionnez votre App, choisissez « Jamais expirer », et cochez les permissions : <code className="bg-muted px-1 rounded">catalog_management</code>, <code className="bg-muted px-1 rounded">ads_management</code>, <code className="bg-muted px-1 rounded">business_management</code>, <code className="bg-muted px-1 rounded">pages_show_list</code>, <code className="bg-muted px-1 rounded">pages_read_engagement</code>.</li>
-              <li>Attribuez l'Utilisateur Système au Catalogue, à la Page et au Compte publicitaire (avec accès <em>Admin</em>).</li>
-              <li>Copiez le jeton — vous ne pourrez plus le revoir.</li>
+        <h2 className="font-bold flex items-center gap-2 mb-2"><BookOpen className="h-4 w-4" /> Guide complet pas-à-pas (15–20 min)</h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          Suivez ce guide une seule fois pour relier HamaElectroSat à Facebook & Instagram. Conservez vos identifiants dans un endroit sûr.
+        </p>
+
+        <div className="space-y-5 text-sm">
+          {/* 0 - Prérequis */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 0 — Prérequis</h3>
+            <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+              <li>Une <strong>Page Facebook</strong> publiée pour votre boutique.</li>
+              <li>Un compte <strong>Instagram Professionnel</strong> (Business) lié à cette Page.</li>
+              <li>Une carte bancaire (pour le compte publicitaire — pas de débit tant que vous ne lancez pas de pub).</li>
+              <li>Un téléphone pour la double authentification (obligatoire pour Meta Business).</li>
             </ul>
-          </li>
-          <li>
-            <strong>Collez les identifiants ci-dessous</strong>, cliquez sur <em>Enregistrer</em>, puis sur <em>Tester la connexion</em>.
-          </li>
-          <li>
-            <strong>Synchronisez vos produits</strong> vers le Catalogue Meta avec le bouton dédié — ils seront ensuite utilisables dans Facebook Shop, Instagram Shopping et les publicités <em>Advantage+ Catalog</em>.
-          </li>
-        </ol>
-        <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Pour aller en production, votre App doit passer en mode <strong>Live</strong> et les permissions <code>catalog_management</code> / <code>ads_management</code> doivent être approuvées par Meta (App Review).</span>
+          </div>
+
+          {/* 1 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 1 — Créer un compte Meta Business Manager</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Ouvrez <a href="https://business.facebook.com/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline">business.facebook.com</a> et cliquez <strong>« Créer un compte »</strong>.</li>
+              <li>Renseignez : nom de l'entreprise (« HamaElectroSat »), votre nom, email professionnel.</li>
+              <li>Validez l'email reçu.</li>
+              <li>Dans <em>Paramètres de l'entreprise → Comptes → Pages</em>, cliquez <strong>« Ajouter »</strong> et reliez votre Page Facebook.</li>
+              <li>Dans <em>Comptes Instagram</em>, ajoutez votre compte Instagram Business.</li>
+            </ol>
+          </div>
+
+          {/* 2 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 2 — Créer une application Meta (Meta App)</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Allez sur <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline">developers.facebook.com/apps</a> → <strong>Créer une App</strong>.</li>
+              <li>Cas d'usage : choisissez <strong>« Autre »</strong> → puis type <strong>« Entreprise / Business »</strong>.</li>
+              <li>Nom de l'app : <em>HamaElectroSat Integration</em> (ou autre).</li>
+              <li>Email de contact + sélectionnez votre <strong>Business Manager</strong>.</li>
+              <li>Dans le tableau de bord de l'App, en haut, copiez l'<strong>« ID de l'application »</strong> → ce sera votre <code className="bg-muted px-1 rounded">App ID</code>.</li>
+              <li>Menu de gauche → <strong>Ajouter des produits</strong> → ajoutez : <em>Marketing API</em>, <em>Commerce Platform</em> (ou <em>Catalog</em>), <em>Facebook Login for Business</em>.</li>
+            </ol>
+          </div>
+
+          {/* 3 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 3 — Créer le Catalogue Commerce</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Ouvrez <a href="https://business.facebook.com/commerce/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline">Commerce Manager</a>.</li>
+              <li>Cliquez <strong>« Créer un catalogue »</strong> → type <strong>E-commerce</strong>.</li>
+              <li>Source : <strong>« Téléverser les infos produit vous-même »</strong> (nous le ferons via l'API).</li>
+              <li>Propriétaire : votre Business Manager. Nom : <em>Catalogue HamaElectroSat</em>. Devise : <strong>TND</strong>.</li>
+              <li>Dans <em>Paramètres du catalogue → Détails du catalogue</em>, copiez l'<strong>ID du catalogue</strong>.</li>
+              <li><em>Paramètres → Sources de données</em> : vérifiez que « API » est bien activée.</li>
+              <li><em>Canaux → Boutique</em> : reliez votre Page Facebook et compte Instagram.</li>
+            </ol>
+          </div>
+
+          {/* 4 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 4 — Créer le Compte publicitaire</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Business Manager → <em>Paramètres → Comptes → Comptes publicitaires</em> → <strong>Ajouter → Créer un nouveau compte</strong>.</li>
+              <li>Nom : <em>HamaElectroSat Ads</em>. Devise : <strong>TND</strong>. Fuseau : <strong>Africa/Tunis</strong>.</li>
+              <li>Attribuez-vous comme administrateur du compte.</li>
+              <li>Ajoutez un moyen de paiement (CB) dans <em>Facturation</em>.</li>
+              <li>Copiez l'<strong>ID du compte publicitaire</strong> (format : <code className="bg-muted px-1 rounded">act_XXXXXXXXXX</code>).</li>
+            </ol>
+          </div>
+
+          {/* 5 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 5 — Créer un Pixel Meta (suivi des conversions)</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Business Manager → <em>Sources de données → Ensembles de données / Pixels</em> → <strong>Créer</strong>.</li>
+              <li>Nom : <em>Pixel HamaElectroSat</em>. URL : votre site.</li>
+              <li>Copiez l'<strong>ID du Pixel</strong>.</li>
+              <li>Reliez ce Pixel à votre Compte publicitaire et à votre Catalogue.</li>
+            </ol>
+          </div>
+
+          {/* 6 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 6 — Créer un Utilisateur Système (token permanent)</h3>
+            <p className="text-muted-foreground mb-2">
+              C'est la méthode <strong>recommandée par Meta</strong> pour les intégrations serveur : un jeton qui n'expire jamais.
+            </p>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Business Manager → <em>Paramètres → Utilisateurs → Utilisateurs Système</em> → <strong>Ajouter</strong>.</li>
+              <li>Nom : <em>hamasat-api</em>. Rôle : <strong>Admin</strong>.</li>
+              <li>Sélectionnez cet utilisateur → <strong>« Ajouter des ressources »</strong> et attribuez avec accès <strong>Contrôle total</strong> :
+                <ul className="list-disc pl-5 mt-1">
+                  <li>Votre <strong>Catalogue</strong></li>
+                  <li>Votre <strong>Compte publicitaire</strong></li>
+                  <li>Votre <strong>Page Facebook</strong></li>
+                  <li>Votre <strong>Pixel</strong></li>
+                </ul>
+              </li>
+              <li>Cliquez <strong>« Générer un nouveau jeton »</strong>.</li>
+              <li>Sélectionnez votre App (étape 2). Expiration : <strong>« Jamais »</strong>.</li>
+              <li>Cochez ces permissions :
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {["catalog_management","ads_management","ads_read","business_management","pages_show_list","pages_read_engagement","instagram_basic","read_insights"].map(p => (
+                    <code key={p} className="bg-muted px-1.5 py-0.5 rounded text-[11px]">{p}</code>
+                  ))}
+                </div>
+              </li>
+              <li><strong>Copiez immédiatement le jeton</strong> (commence par <code>EAA...</code>) — il ne sera plus affiché ensuite.</li>
+            </ol>
+          </div>
+
+          {/* 7 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 7 — Saisir les identifiants ci-dessous</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Descendez à la section <strong>« Identifiants Meta »</strong>.</li>
+              <li>Collez : App ID, ID Catalogue, ID Compte publicitaire (<code>act_...</code>), ID Page, ID Pixel, devise (<strong>TND</strong>), URL du site, et le <strong>jeton d'accès</strong>.</li>
+              <li>Cliquez sur <strong>« Enregistrer »</strong> (les données sont stockées sur votre serveur, chiffrées dans la BDD).</li>
+              <li>Cliquez sur <strong>« Tester la connexion »</strong> — un message vert doit confirmer la connexion + lister vos comptes publicitaires.</li>
+            </ol>
+          </div>
+
+          {/* 8 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 8 — Synchroniser le catalogue produits</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Section <strong>« Synchronisation du catalogue »</strong> → cliquez <strong>« Synchroniser vers Meta »</strong>.</li>
+              <li>Tous vos produits sont envoyés au catalogue Meta (création ou mise à jour automatique).</li>
+              <li>Vérifiez sur <a href="https://business.facebook.com/commerce/" target="_blank" rel="noreferrer" className="text-[#1877F2] underline">Commerce Manager → Articles</a> que les produits apparaissent (cela peut prendre 5–10 min).</li>
+              <li>Refaites cette synchronisation à chaque mise à jour importante (nouveaux produits, changements de prix/stock).</li>
+            </ol>
+          </div>
+
+          {/* 9 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 9 — Activer Facebook Shop & Instagram Shopping</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Commerce Manager → <em>Boutiques</em> → <strong>Créer une boutique</strong>.</li>
+              <li>Sélectionnez votre Catalogue + Page Facebook + Instagram.</li>
+              <li>Configuration de paiement : <strong>« Sur un autre site web »</strong> (le client est renvoyé vers HamaElectroSat).</li>
+              <li>Soumettez pour validation Meta (24–48h).</li>
+            </ol>
+          </div>
+
+          {/* 10 */}
+          <div>
+            <h3 className="font-bold text-base mb-2">Étape 10 — Lancer une publicité Advantage+ Catalog</h3>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Cliquez <strong>« Ouvrir le Gestionnaire de publicités »</strong> ci-dessous.</li>
+              <li><strong>Créer une campagne</strong> → objectif <strong>« Ventes »</strong> → activez <em>Advantage+ Shopping Campaign</em>.</li>
+              <li>Sélectionnez votre Catalogue HamaElectroSat + Pixel.</li>
+              <li>Définissez budget journalier (ex. 20 TND), ciblage géographique (Tunisie), créatifs (images, vidéos).</li>
+              <li>Publiez. Meta diffuse automatiquement les meilleurs produits à la meilleure audience.</li>
+            </ol>
+          </div>
+
+          {/* Passage en production */}
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 flex gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold mb-1">Passage en production (obligatoire après tests)</p>
+              <p className="text-xs">
+                Dans le tableau de bord de votre Meta App : basculez le mode <strong>« Développement » → « Live »</strong>.
+                Soumettez à <strong>App Review</strong> les permissions <code>catalog_management</code> et <code>ads_management</code>
+                (Meta demande une vidéo de démo de 1–2 min montrant comment vous utilisez l'intégration).
+                Tant que l'App n'est pas en Live, seuls les admins du Business Manager peuvent l'utiliser — mais c'est suffisant pour vous.
+              </p>
+            </div>
+          </div>
+
+          {/* Dépannage */}
+          <div className="p-3 rounded-lg bg-muted/50 border border-border">
+            <p className="font-semibold mb-2">🛠️ Dépannage des erreurs courantes</p>
+            <ul className="text-xs space-y-1.5 text-muted-foreground">
+              <li><strong>« Invalid OAuth access token »</strong> → le jeton est expiré ou mal copié. Régénérez un jeton Utilisateur Système.</li>
+              <li><strong>« (#100) Tried accessing nonexisting field »</strong> → l'ID Catalogue / Compte publicitaire est incorrect. Vérifiez le format (<code>act_</code> pour le compte pub).</li>
+              <li><strong>« (#200) Requires catalog_management permission »</strong> → la permission n'a pas été cochée à la génération du jeton, ou l'utilisateur système n'a pas accès au catalogue. Réattribuez les ressources puis régénérez.</li>
+              <li><strong>Produits non visibles dans Commerce Manager</strong> → patientez 5–10 min, puis vérifiez l'onglet « Problèmes » du catalogue (images manquantes, prix invalides, etc.).</li>
+              <li><strong>« Application request limit reached »</strong> → trop de requêtes, attendez 1h ou réduisez la fréquence de synchronisation.</li>
+            </ul>
+          </div>
+
+          {/* Sécurité */}
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+            <p className="font-semibold mb-1">🔒 Sécurité</p>
+            Ne partagez <strong>jamais</strong> votre jeton d'accès. Si vous pensez qu'il est compromis :
+            Business Manager → Utilisateurs Système → <em>hamasat-api</em> → <strong>Révoquer le jeton</strong>, puis générez-en un nouveau et mettez-le à jour ici.
+          </div>
         </div>
       </section>
 
