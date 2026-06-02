@@ -31,6 +31,11 @@ const ScrollToTop = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Meta Pixel: track SPA route changes
+    const fbq = (window as any).fbq;
+    if (typeof fbq === "function") {
+      fbq("track", "PageView");
+    }
   }, [pathname]);
 
   return null;
