@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Landmark, Copy, ImageIcon, AlertTriangle, Upload, Loader2 } from "lucide-react";
@@ -25,6 +25,18 @@ const OrderConfirmation = () => {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof state.total === "number") {
+      const fbq = (window as any).fbq;
+      if (typeof fbq === "function") {
+        fbq("track", "Purchase", {
+          value: state.total,
+          currency: "TND",
+        });
+      }
+    }
+  }, [state.total]);
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
