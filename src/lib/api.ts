@@ -5,7 +5,7 @@
  * Override at runtime with `localStorage.setItem('hama_api_base', '...')`
  * — useful for local dev or staging.
  */
-const DEFAULT_BASE = "https://luccibyey.com.tn/hama/api";
+const DEFAULT_BASE = "https://draminesaid.com/directadmin/hama/api";
 
 export const getApiBase = (): string => {
   if (typeof window === "undefined") return DEFAULT_BASE;
